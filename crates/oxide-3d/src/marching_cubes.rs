@@ -104,9 +104,7 @@ impl WatertightMesh {
         let len_pos = glb.len();
         glb.extend_from_slice(&0u32.to_le_bytes());
 
-        let json_chunk = format!(
-            r#"{{"asset":{{"version":"2.0"}},"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0}},"indices":1}}]}}],"nodes":[{{"mesh":0}}],"scenes":[{{"nodes":[0]}}],"scene":0}}"#
-        );
+        let json_chunk = r#"{"asset":{"version":"2.0"},"meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],"nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0}"#.to_string();
         let json_bytes = json_chunk.as_bytes();
         let json_padding = (4 - (json_bytes.len() % 4)) % 4;
         let json_chunk_len = json_bytes.len() + json_padding;
@@ -115,7 +113,7 @@ impl WatertightMesh {
         glb.extend_from_slice(&(json_chunk_len as u32).to_le_bytes());
         glb.extend_from_slice(&0x4E4F534Au32.to_le_bytes());
         glb.extend_from_slice(json_bytes);
-        glb.extend(std::iter::repeat(b' ').take(json_padding));
+        glb.extend(std::iter::repeat_n(b' ', json_padding));
 
         // Total length update
         let total_len = glb.len() as u32;

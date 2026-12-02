@@ -161,7 +161,12 @@ impl SlabPoolArena {
         }
 
         // Steal from other NUMA nodes if primary is exhausted
-        for (node, queue) in self.free_queues.iter().enumerate().take(self.num_numa_nodes) {
+        for (node, queue) in self
+            .free_queues
+            .iter()
+            .enumerate()
+            .take(self.num_numa_nodes)
+        {
             if node != primary_node
                 && let Some(slab_id) = queue.pop()
             {
