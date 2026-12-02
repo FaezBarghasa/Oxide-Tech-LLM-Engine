@@ -26,6 +26,7 @@ pub mod anthropic;
 pub mod dfa;
 pub mod grammar_engine;
 pub mod grpc;
+pub mod metrics;
 pub mod reasoning_tools;
 pub mod server;
 
@@ -249,7 +250,9 @@ impl Drop for LeasedSlotGuard {
     }
 }
 
-#[derive(Clone, Debug)]
+pub type VramProbeFn = Arc<dyn Fn() -> Option<(usize, usize)> + Send + Sync>;
+
+#[derive(Clone)]
 pub struct ServerState {
     pub pipeline: Arc<Mutex<SpecializedPipeline>>,
     pub model_manager: Option<Arc<Mutex<oxide_engine::DynamicModelManager>>>,
@@ -258,6 +261,20 @@ pub struct ServerState {
     pub slot_manager: Arc<Mutex<ContinuousBatchingSlotManager>>,
     pub kv_cache: Arc<Mutex<HierarchicalKvCache>>,
     pub tokenizer: Arc<oxide_models::GgufTokenizer>,
+    pub metrics: Arc<metrics::ServerMetrics>,
+    pub admission_semaphore: Arc<tokio::sync::Semaphore>,
+    pub is_draining: Arc<std::sync::atomic::AtomicBool>,
+    pub chat_format: ChatTemplateFormat,
+    pub vram_probe: Option<VramProbeFn>,
+}
+
+impl std::fmt::Debug for ServerState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ServerState")
+            .field("chat_format", &self.chat_format)
+            .field("is_draining", &self.is_draining)
+            .finish_non_exhaustive()
+    }
 }
 
 impl ServerState {
@@ -276,7 +293,27 @@ impl ServerState {
             slot_manager,
             kv_cache,
             tokenizer: Arc::new(oxide_models::GgufTokenizer::default()),
+            metrics: Arc::new(metrics::ServerMetrics::new()),
+            admission_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            is_draining: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            chat_format: ChatTemplateFormat::ChatMl,
+            vram_probe: None,
         }
+    }
+
+    pub fn with_max_concurrency(mut self, max_concurrency: usize) -> Self {
+        self.admission_semaphore = Arc::new(tokio::sync::Semaphore::new(max_concurrency.max(1)));
+        self
+    }
+
+    pub fn with_chat_format(mut self, format: ChatTemplateFormat) -> Self {
+        self.chat_format = format;
+        self
+    }
+
+    pub fn with_vram_probe(mut self, probe: VramProbeFn) -> Self {
+        self.vram_probe = Some(probe);
+        self
     }
 
     pub fn with_tokenizer(mut self, tokenizer: oxide_models::GgufTokenizer) -> Self {
@@ -303,7 +340,9 @@ impl ServerState {
 
 pub fn create_router(state: ServerState) -> Router {
     Router::new()
-        .route("/health", get(health_handler))
+        .route("/health", get(readyz_handler))
+        .route("/healthz", get(healthz_handler))
+        .route("/readyz", get(readyz_handler))
         .route("/metrics", get(metrics_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/models/load", post(model_load_handler))
@@ -318,8 +357,25 @@ pub fn create_router(state: ServerState) -> Router {
         .with_state(state)
 }
 
-async fn health_handler() -> &'static str {
-    "Oxide-Tech-LLM-Engine OK"
+async fn healthz_handler() -> impl IntoResponse {
+    (
+        axum::http::StatusCode::OK,
+        Json(serde_json::json!({ "status": "alive" })),
+    )
+}
+
+async fn readyz_handler(State(state): State<ServerState>) -> impl IntoResponse {
+    if state.is_draining.load(Ordering::Acquire) {
+        return (
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({ "status": "draining" })),
+        );
+    }
+    let active_requests = state.metrics.active_requests.load(Ordering::Relaxed);
+    (
+        axum::http::StatusCode::OK,
+        Json(serde_json::json!({ "status": "ready", "active_requests": active_requests })),
+    )
 }
 
 async fn models_handler(State(state): State<ServerState>) -> Json<ModelsListResponse> {
@@ -390,6 +446,40 @@ async fn chat_completions_handler(
     State(state): State<ServerState>,
     Json(payload): Json<ChatCompletionRequest>,
 ) -> impl IntoResponse {
+    if state.is_draining.load(Ordering::Acquire) {
+        state.metrics.requests_5xx.fetch_add(1, Ordering::Relaxed);
+        return (
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "error": {
+                    "message": "Server is draining for shutdown",
+                    "type": "server_error",
+                    "code": 503
+                }
+            })),
+        )
+            .into_response();
+    }
+
+    let Ok(permit) = state.admission_semaphore.clone().try_acquire_owned() else {
+        state.metrics.requests_429.fetch_add(1, Ordering::Relaxed);
+        return (
+            axum::http::StatusCode::TOO_MANY_REQUESTS,
+            [(axum::http::header::RETRY_AFTER, "1")],
+            Json(serde_json::json!({
+                "error": {
+                    "message": "Server concurrency limit reached; retry after 1s",
+                    "type": "rate_limit_error",
+                    "code": 429
+                }
+            })),
+        )
+            .into_response();
+    };
+
+    let t_req_start = std::time::Instant::now();
+    state.metrics.active_requests.fetch_add(1, Ordering::Relaxed);
+
     let stream_mode = payload.stream.unwrap_or(false);
     let max_tokens = payload.max_tokens.unwrap_or(64);
 
@@ -403,7 +493,7 @@ async fn chat_completions_handler(
                 _ => ChatMessage::user(&m.content),
             })
             .collect();
-        let parser = ChatTemplateParser::new(ChatTemplateFormat::ChatMl);
+        let parser = ChatTemplateParser::new(state.chat_format);
         parser.render_chat(&chat_msgs)
     } else {
         payload.prompt.clone().unwrap_or_default()
@@ -411,6 +501,10 @@ async fn chat_completions_handler(
 
     let prompt_tokens = state.tokenizer.encode(&prompt_text);
     let prompt_len = prompt_tokens.len().max(1);
+    state
+        .metrics
+        .tokens_prompt_total
+        .fetch_add(prompt_len as u64, Ordering::Relaxed);
     let req_num = REQ_COUNTER.fetch_add(1, Ordering::Relaxed);
     let req_id = format!("chatcmpl-oxide-{req_num}");
 
@@ -452,10 +546,22 @@ async fn chat_completions_handler(
         {
             Ok(mut token_rx) => {
                 if stream_mode {
+                    let metrics = Arc::clone(&state.metrics);
                     let stream = async_stream::stream! {
+                        let _permit = permit;
                         let mut first = true;
+                        let mut last_tok_time = t_req_start;
 
                         while let Some(event) = token_rx.recv().await {
+                            let now = std::time::Instant::now();
+                            if first {
+                                metrics.ttft.observe_us(now.duration_since(t_req_start).as_micros() as u64);
+                            } else {
+                                metrics.tpot.observe_us(now.duration_since(last_tok_time).as_micros() as u64);
+                            }
+                            last_tok_time = now;
+                            metrics.tokens_generated_total.fetch_add(1, Ordering::Relaxed);
+
                             let token_str = tokenizer.decode_token(event.token_id);
                             let chunk = ChatCompletionChunk {
                                 id: req_id.clone(),
@@ -480,6 +586,8 @@ async fn chat_completions_handler(
                                 break;
                             }
                         }
+                        metrics.requests_2xx.fetch_add(1, Ordering::Relaxed);
+                        metrics.active_requests.fetch_sub(1, Ordering::Relaxed);
                         yield Ok::<Event, Infallible>(Event::default().data("[DONE]"));
                     };
                     return Sse::new(stream).into_response();
@@ -487,14 +595,31 @@ async fn chat_completions_handler(
 
                 let mut generated_text = String::new();
                 let mut completion_tokens = 0;
+                let mut first = true;
+                let mut last_tok_time = t_req_start;
 
                 while let Some(event) = token_rx.recv().await {
+                    let now = std::time::Instant::now();
+                    if first {
+                        state.metrics.ttft.observe_us(now.duration_since(t_req_start).as_micros() as u64);
+                        first = false;
+                    } else {
+                        state.metrics.tpot.observe_us(now.duration_since(last_tok_time).as_micros() as u64);
+                    }
+                    last_tok_time = now;
                     generated_text.push_str(&tokenizer.decode_token(event.token_id));
                     completion_tokens += 1;
                     if event.is_terminal {
                         break;
                     }
                 }
+                state
+                    .metrics
+                    .tokens_generated_total
+                    .fetch_add(completion_tokens as u64, Ordering::Relaxed);
+                state.metrics.requests_2xx.fetch_add(1, Ordering::Relaxed);
+                state.metrics.active_requests.fetch_sub(1, Ordering::Relaxed);
+                drop(permit);
 
                 let response = ChatCompletionResponse {
                     id: req_id,
@@ -518,9 +643,22 @@ async fn chat_completions_handler(
                 return Json(response).into_response();
             }
             Err(e) => {
-                tracing::warn!(
-                    "ContinuousBatchingEngine enqueue rejected: {e}. Falling back to pipeline."
-                );
+                state.metrics.active_requests.fetch_sub(1, Ordering::Relaxed);
+                state.metrics.requests_429.fetch_add(1, Ordering::Relaxed);
+                drop(permit);
+                tracing::warn!("ContinuousBatchingEngine enqueue rejected: {e}");
+                return (
+                    axum::http::StatusCode::TOO_MANY_REQUESTS,
+                    [(axum::http::header::RETRY_AFTER, "1")],
+                    Json(serde_json::json!({
+                        "error": {
+                            "message": format!("Inference queue full: {e}"),
+                            "type": "rate_limit_error",
+                            "code": 429
+                        }
+                    })),
+                )
+                    .into_response();
             }
         }
     }
@@ -1006,18 +1144,11 @@ async fn metrics_handler(State(state): State<ServerState>) -> impl IntoResponse 
         let mgr = state.slot_manager.lock().await;
         (mgr.total_active_slots(), mgr.max_slots)
     };
-
-    let metrics = format!(
-        "# HELP oxide_up Server operational status\n\
-         # TYPE oxide_up gauge\n\
-         oxide_up 1\n\
-         # HELP oxide_active_inference_slots Number of currently leased inference slots\n\
-         # TYPE oxide_active_inference_slots gauge\n\
-         oxide_active_inference_slots {active_slots}\n\
-         # HELP oxide_max_inference_slots Maximum configured continuous batching slots\n\
-         # TYPE oxide_max_inference_slots gauge\n\
-         oxide_max_inference_slots {max_slots}\n"
-    );
+    let ready = !state.is_draining.load(Ordering::Acquire);
+    let vram = state.vram_probe.as_ref().and_then(|f| f());
+    let metrics = state
+        .metrics
+        .render_prometheus(active_slots, max_slots, ready, vram);
 
     (
         [(
@@ -1081,11 +1212,16 @@ pub async fn start_server(
     addr: SocketAddr,
     state: ServerState,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let draining = Arc::clone(&state.is_draining);
     let router = create_router(state);
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!("Oxide-Tech-LLM-Engine serving on http://{}", addr);
     axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(async move {
+            shutdown_signal().await;
+            draining.store(true, Ordering::Release);
+            tracing::info!("Shutdown signal received; /readyz marked draining, draining in-flight requests");
+        })
         .await?;
     tracing::info!("Oxide-Tech-LLM-Engine shutdown cleanly");
     Ok(())

@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oxide-llm-server
+  labels:
+    app: oxide-llm-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oxide-llm-server
+  template:
+    metadata:
+      labels:
+        app: oxide-llm-server
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: oxide-engine
+          image: oxide-tech/oxide-engine:v0.7.0
+          args:
+            - "-m"
+            - "/models/Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf"
+            - "-b"
+            - "cuda"
+            - "--serve"
+            - "0.0.0.0:8080"
+          ports:
+            - containerPort: 8080
+              name: http
+          resources:
+            limits:
+              nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 2"]

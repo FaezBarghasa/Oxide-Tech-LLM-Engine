@@ -62,15 +62,14 @@ impl MockEngineContext {
                 });
         }
 
-        let state = ServerState {
-            pipeline: Arc::clone(&pipeline_arc),
-            model_manager: None,
-            batch_engine: Some(engine_handle),
+        let state = ServerState::new(
+            Arc::clone(&pipeline_arc),
+            None,
             dfa_grammar,
             slot_manager,
             kv_cache,
-            tokenizer: Arc::new(oxide_models::GgufTokenizer::default()),
-        };
+        )
+        .with_batch_engine(engine_handle);
 
         Self { state }
     }

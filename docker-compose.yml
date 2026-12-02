@@ -1,0 +1,20 @@
+services:
+  oxide-server:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - "${HOME}/models:/models:ro"
+    command: ["-m", "/models/qwen2.5-0.5b-instruct-q4_k_m.gguf", "-b", "cuda", "--serve", "0.0.0.0:8080"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
