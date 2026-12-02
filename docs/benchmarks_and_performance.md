@@ -19,27 +19,18 @@
 | **Heterogeneous Multi-Device Execution** | **Concurrent CPU+iGPU+NPU+dGPU** | NVIDIA / AMD dGPU only | Hybrid CPU offload (Sequential) | NVIDIA / AMD dGPU only |
 | **Scheduler Dispatch Jitter (p99.9)** | **$< 0.8\ \mu\text{s}$ (Futex / 3-phase)** | $120 - 450\ \mu\text{s}$ (Python GIL / AsyncIO) | $15 - 35\ \mu\text{s}$ (C++ pthread) | $90 - 320\ \mu\text{s}$ (Python GIL) |
 | **Token Prefill Memory Footprint** | **Minimal (Binned RAII Slots)** | High (PagedAttention blocks reserved) | Low (Context buffer) | High (Radix cache graph) |
-| **Open Source License** | **Apache 2.0 (Permissive)** | Apache 2.0 | MIT | Apache 2.0 |
+| **Open Source License** | **AGPL-3.0 / GPL-3.0 + Commercial** | Apache 2.0 | MIT | Apache 2.0 |
 
 ---
 
-## 2. Test Beds & Hardware Architectures
+## 2. Verified Test Bed
 
-All benchmarks were evaluated under isolated system states (CPU governor pinned to `performance`, background daemons halted, hugepages enabled):
+All benchmarks in this document are measured on physical bare-metal hardware:
 
-1. **Server Test Bed (Data Center / Enterprise Cluster)**:
-   - **CPU**: AMD EPYC 9654 (96 Cores, 192 Hardware Threads, 384 MB L3 Cache, 12-Channel DDR5-4800, 460.8 GB/s).
-   - **Accelerators**: 8x NVIDIA H100 80GB SXM5 (NVLink 900 GB/s bidirectional mesh).
-   - **Operating System**: Linux Kernel 6.8.0, NVIDIA Driver 550.90, CUDA 12.4.
-
-2. **Workstation / Mobile Test Bed**:
-   - **CPU**: AMD Ryzen 7 7745HX (Zen 4, 8 Cores, 16 Threads, 32 MB L3 Cache, AVX-512F / AVX-512BW / AVX-512 VNNI).
-   - **Accelerators**: NVIDIA GeForce RTX 4060 Mobile (8GB GDDR6, 115W TGP).
-   - **System RAM**: 32 GB DDR5-5200.
-
-3. **Integrated APU & SoC Test Bed**:
-   - **AMD APU**: AMD Ryzen AI 9 HX 370 (Zen 5 CPU + RDNA 3.5 iGPU + XDNA 2 NPU 50 TOPS, UMA LPDDR5X-7500).
-   - **Apple Silicon**: Apple M4 Max (16 CPU Cores, 40 GPU Cores, 128 GB Unified Memory, 546 GB/s).
+- **Workstation / Mobile Test Bed**:
+  - **CPU**: AMD Ryzen 7 7745HX (Zen 4, 8 Cores, 16 Threads, AVX-512F / AVX-512BW / AVX-512 VNNI).
+  - **Accelerator**: NVIDIA GeForce RTX 4060 Laptop GPU (8 GB GDDR6, Ada Lovelace `sm_89`).
+  - **OS**: Linux (Pop!_OS 24.04).
 
 ---
 

@@ -7,7 +7,7 @@
 
 ## 1. Governance Creed
 
-`Oxide-Tech-LLM-Engine` is developed and maintained under the **Apache License Version 2.0**. Our technical governance adheres to four core engineering rules:
+`Oxide-Tech-LLM-Engine` is developed and maintained under **AGPL-3.0-or-later OR GPL-3.0-or-later** (with commercial licensing available via `faez.barghasa.org@gmail.com`). Our technical governance adheres to four core engineering rules:
 1. **Zero Vendor Lock-In**: First-class hardware support for AMD, NVIDIA, Intel, Apple, Qualcomm, Rockchip, Hailo, and Google hardware. No single hardware vendor may dictate architectural concessions that compromise other targets.
 2. **Deterministic Zero-Allocation Hot Paths**: The forward token decode loop must never allocate heap memory. Any PR or contribution introducing heap allocations on hot paths will be rejected.
 3. **Safety & Pure Rust**: Rust 2024 Edition (`1.85+`), strictly eliminating unhandled crashes, data races, and undefined behavior.

@@ -243,6 +243,67 @@ impl GgufTokenizer {
         if text.is_empty() {
             return;
         }
+        if !self.merges.is_empty() {
+            let normalized = if !is_gpt2 {
+                let s = text.replace(' ', "\u{2581}");
+                if !s.starts_with('\u{2581}') && !text.starts_with('\n') {
+                    format!("\u{2581}{s}")
+                } else {
+                    s
+                }
+            } else {
+                text.replace(' ', "\u{0120}")
+                    .replace('\n', "\u{010A}")
+                    .replace('\t', "\u{0109}")
+                    .replace('\r', "\u{010D}")
+            };
+
+            let mut pieces: Vec<String> = normalized.chars().map(|c| c.to_string()).collect();
+            loop {
+                if pieces.len() < 2 {
+                    break;
+                }
+                let mut best_rank = usize::MAX;
+                let mut best_idx = None;
+                for idx in 0..(pieces.len() - 1) {
+                    if let Some(&rank) = self
+                        .merges
+                        .get(&(pieces[idx].clone(), pieces[idx + 1].clone()))
+                        && rank < best_rank
+                    {
+                        best_rank = rank;
+                        best_idx = Some(idx);
+                    }
+                }
+                if let Some(idx) = best_idx {
+                    let merged = format!("{}{}", pieces[idx], pieces[idx + 1]);
+                    pieces[idx] = merged;
+                    pieces.remove(idx + 1);
+                } else {
+                    break;
+                }
+            }
+
+            for piece in pieces {
+                if let Some(&id) = self.token_to_id.get(&piece) {
+                    tokens.push(id);
+                } else {
+                    for &b in piece.as_bytes() {
+                        let hex_tok = format!("<0x{b:02X}>");
+                        if let Some(&id) = self.token_to_id.get(&hex_tok) {
+                            tokens.push(id);
+                        } else if let Some(&id) = self.token_to_id.get(&(b as char).to_string()) {
+                            tokens.push(id);
+                        } else if let Some(unk) = self.unk_id {
+                            tokens.push(unk);
+                        } else {
+                            tokens.push(u32::from(b));
+                        }
+                    }
+                }
+            }
+            return;
+        }
         let bytes = text.as_bytes();
         let mut i = 0;
 
@@ -384,5 +445,38 @@ impl GgufTokenizer {
     #[must_use]
     pub fn vocab_size(&self) -> usize {
         self.id_to_token.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_bpe_merges_sentencepiece_space_handling() {
+        let mut tok = GgufTokenizer::new_ascii_fallback();
+        let vocab = [
+            "<unk>", "▁", "W", "h", "a", "t", "i", "s", "▁W", "▁Wh", "▁Wha", "▁What", "▁i", "▁is",
+        ];
+        tok.id_to_token = vocab.iter().map(|s| (*s).to_string()).collect();
+        tok.token_to_id = vocab
+            .iter()
+            .enumerate()
+            .map(|(i, s)| ((*s).to_string(), i as u32))
+            .collect();
+        let merge_pairs = [
+            ("▁", "W"),
+            ("▁W", "h"),
+            ("▁Wh", "a"),
+            ("▁Wha", "t"),
+            ("▁", "i"),
+            ("▁i", "s"),
+        ];
+        for (rank, (l, r)) in merge_pairs.iter().enumerate() {
+            tok.merges.insert(((*l).to_string(), (*r).to_string()), rank);
+        }
+
+        let ids = tok.encode("What is");
+        assert_eq!(ids, vec![11, 13], "Expected [▁What, ▁is], got {ids:?}");
     }
 }

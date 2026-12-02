@@ -53,10 +53,11 @@ The runtime is engineered around five strict, non-negotiable systems invariants:
 | :--- | :--- | :---: | :---: | :--- |
 | `qwen2.5-0.5b-instruct-q4_k_m.gguf` | **CUDA** | **10.06 ms** (`1,491.39 tok/s`) | **397.95 tok/s** | **PASS** — `"The capital of France is Paris."` |
 | `qwen2.5-0.5b-instruct-q4_k_m.gguf` | **CPU** | `288.26 ms` (`52.04 tok/s`) | **88.14 tok/s** | **PASS** — `"The capital of France is Paris."` |
-| `gemma-4-e2b-it.Q8_0.gguf` | **CUDA** | `46.26 ms` (`302.67 tok/s`) | **82.57 tok/s** | **VRAM OK / WIP** — Fits 35 layers in 8GB VRAM; tokenizer/coherence WIP |
+| `Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf` | **CUDA** | **154.26 ms** (`97.24 tok/s`) | **41.60 tok/s** | **PASS** — Fits 8B Q4_K_M in 8GB VRAM (`330` CUDA Graph nodes); coherent `<think>` reasoning |
+| `gemma-4-e2b-it.Q8_0.gguf` | **CUDA** | `46.13 ms` (`303.48 tok/s`) | **83.71 tok/s** | **VRAM OK / WIP** — Fits 35 layers in 8GB VRAM; tokenizer/coherence WIP |
 | `LFM3-1.7B-Q4_K_M.gguf` | **CUDA** | — | — | **Explicitly Unsupported** — Fails cleanly (`ShortConv/GDN` CUDA kernels pending; use `--backend cpu`) |
 
-> Unit test verification: `cargo test -p oxide-quant -p oxide-models --lib` (`36` + `23` = **59/59 passed**).
+> Reproduce these results on your machine: `./scripts/bench_proof.sh` | Unit tests: `cargo test -p oxide-core -p oxide-quant -p oxide-models --lib` | Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > Complete empirical benchmarks, comparative logs, and reproducible commands are documented in **[`docs/benchmarks_and_performance.md`](docs/benchmarks_and_performance.md)**.
 
