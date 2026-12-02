@@ -47,7 +47,7 @@ mod tests {
         let mut latents = Vec::new();
         let tokens = encoder.encode_pcm_to_latents(&one_sec_pcm, &mut latents);
         // 16,000 / 1333 ~= 12 tokens
-        assert!(tokens >= 11 && tokens <= 13);
+        assert!((11..=13).contains(&tokens));
         assert_eq!(latents.len(), tokens * 128);
     }
 

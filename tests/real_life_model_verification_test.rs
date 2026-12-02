@@ -118,19 +118,18 @@ fn test_real_gguf_multi_architecture_forward_cpu_and_cuda() {
 
         for backend in ["cpu", "cuda"] {
             println!("\n=== Model: {model_name} | Physical Forward Pass on Backend: {backend} ===");
-            if backend == "cuda" {
-                if let Some((free_bytes, total_bytes)) =
+            if backend == "cuda"
+                && let Some((free_bytes, total_bytes)) =
                     oxide_backend_cuda::CudaDeviceBuffer::get_device_memory_info()
-                {
-                    let free_mb = free_bytes as f64 / 1_048_576.0;
-                    let used_mb = (total_bytes.saturating_sub(free_bytes)) as f64 / 1_048_576.0;
-                    if free_bytes < 1_000_000_000 {
-                        println!(
-                            "  [Notice] Physical CUDA GPU detected, but free VRAM is only {:.1} MB ({:.1} MB used by external process). Skipping CUDA forward pass to avoid OOM.",
-                            free_mb, used_mb
-                        );
-                        continue;
-                    }
+            {
+                let free_mb = free_bytes as f64 / 1_048_576.0;
+                let used_mb = (total_bytes.saturating_sub(free_bytes)) as f64 / 1_048_576.0;
+                if free_bytes < 1_000_000_000 {
+                    println!(
+                        "  [Notice] Physical CUDA GPU detected, but free VRAM is only {:.1} MB ({:.1} MB used by external process). Skipping CUDA forward pass to avoid OOM.",
+                        free_mb, used_mb
+                    );
+                    continue;
                 }
             }
 
@@ -501,7 +500,7 @@ fn test_real_audio_lalm_encoders() {
     let pcm = vec![0.1f32; 16000]; // 1 second @ 16kHz
     let mut latents = Vec::new();
     let tokens = moss.encode_pcm_to_latents(&pcm, &mut latents);
-    assert!(tokens >= 11 && tokens <= 14);
+    assert!((11..=14).contains(&tokens));
 
     // 3. Qwen-Omni 25 Hz TM-RoPE 3D Multimodal Grid Alignment
     let tower = QwenAudioTower::new(128);

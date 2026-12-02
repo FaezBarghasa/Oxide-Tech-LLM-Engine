@@ -1471,7 +1471,7 @@ async fn run_chat_session(
         let ttft = Some(t_start.elapsed());
         eprintln!(
             "[PREFILL RESULT] prompt_tokens: {:?}, sampled_token: {}, text: {:?}",
-            &prompt_tokens,
+            prompt_tokens,
             cur_token,
             tokenizer.decode_token(cur_token)
         );
@@ -3087,22 +3087,13 @@ pub fn run_roofline_command(
     let total_bytes = (size_bytes * iters * 2) as f64; // read + write
     let measured_bw_gbps = (total_bytes / elapsed) / 1e9;
 
-    println!(
-        "[*] Measured Memory Bandwidth: {:.2} GB/s",
-        measured_bw_gbps
-    );
+    println!("[*] Measured Memory Bandwidth: {measured_bw_gbps:.2} GB/s");
 
     let peak_compute_tflops = if args.backend == "cuda" { 15.0 } else { 1.15 };
-    println!(
-        "[*] Physical Compute Peak (FP32): {:.2} TFLOPS",
-        peak_compute_tflops
-    );
+    println!("[*] Physical Compute Peak (FP32): {peak_compute_tflops:.2} TFLOPS");
 
     let ridge_point = (peak_compute_tflops * 1000.0) / measured_bw_gbps;
-    println!(
-        "[*] Ridge Point Arithmetic Intensity: {:.1} FLOPs/byte",
-        ridge_point
-    );
+    println!("[*] Ridge Point Arithmetic Intensity: {ridge_point:.1} FLOPs/byte");
     println!("\nRegime Classification:");
     println!(
         "  - Autoregressive Decode (Batch=1, INT4, ~4 FLOPs/B) -> 100% MEMORY BANDWIDTH BOUND"
@@ -3122,7 +3113,7 @@ pub fn run_roofline_command(
             "\n[+] Roofline sanity check passed: MBU ratio = {:.2}%",
             r.mbu_ratio * 100.0
         ),
-        Err(e) => println!("\n[!] Roofline validation notice: {}", e),
+        Err(e) => println!("\n[!] Roofline validation notice: {e}"),
     }
 
     println!("============================================================");

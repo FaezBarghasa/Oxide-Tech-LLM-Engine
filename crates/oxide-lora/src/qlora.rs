@@ -123,10 +123,10 @@ impl QloraLinearLayer {
     ) -> Self {
         let name = name.into();
         let total_weights = in_dim * out_dim;
-        let num_blocks = (total_weights + NF4_BLOCK_SIZE - 1) / NF4_BLOCK_SIZE;
+        let num_blocks = total_weights.div_ceil(NF4_BLOCK_SIZE);
 
         // Pack 2 4-bit values per byte
-        let packed_bytes = (total_weights + 1) / 2;
+        let packed_bytes = total_weights.div_ceil(2);
         let mut base_weights_nf4 = vec![0x77u8; packed_bytes]; // 0x7 = 0.0 in NF4 table
         // Add subtle variation
         for (i, b) in base_weights_nf4.iter_mut().enumerate() {
@@ -180,13 +180,13 @@ impl QloraLinearLayer {
         assert_eq!(output.len(), self.out_dim, "output dimension mismatch");
 
         // 1. Dequantized Base GEMV: y = W_base * x
-        for o in 0..self.out_dim {
+        for (o, out_slot) in output.iter_mut().enumerate() {
             let mut dot = 0.0f32;
             let row_offset = o * self.in_dim;
-            for i in 0..self.in_dim {
+            for (i, &xi) in x.iter().enumerate() {
                 let weight_idx = row_offset + i;
                 let byte_idx = weight_idx / 2;
-                let nibble = if weight_idx % 2 == 0 {
+                let nibble = if weight_idx.is_multiple_of(2) {
                     self.base_weights_nf4[byte_idx] & 0x0F
                 } else {
                     (self.base_weights_nf4[byte_idx] >> 4) & 0x0F
@@ -194,9 +194,9 @@ impl QloraLinearLayer {
                 let block_idx = weight_idx / NF4_BLOCK_SIZE;
                 let scale = self.base_scales[block_idx];
                 let w = scale * NF4_VALUES[nibble as usize];
-                dot += w * x[i];
+                dot += w * xi;
             }
-            output[o] = dot;
+            *out_slot = dot;
         }
 
         // 2. LoRA Adapter forward: inter_r = A * x
@@ -235,11 +235,11 @@ impl QloraLinearLayer {
         assert_eq!(grad_out.len(), self.out_dim);
 
         // 1. Accumulate grad_b: dL / dB_{o, r} += scaling * grad_out[o] * inter_r[r]
-        for o in 0..self.out_dim {
+        for (o, &go) in grad_out.iter().enumerate() {
             let offset = o * self.rank;
-            let g = grad_out[o] * self.scaling;
-            for r in 0..self.rank {
-                self.grad_b[offset + r] += g * inter_r[r];
+            let g = go * self.scaling;
+            for (r, &ir) in inter_r.iter().enumerate() {
+                self.grad_b[offset + r] += g * ir;
             }
         }
 
@@ -254,11 +254,10 @@ impl QloraLinearLayer {
         }
 
         // 3. Accumulate grad_a: dL / dA_{r, i} += grad_inter[r] * x[i]
-        for r in 0..self.rank {
+        for (r, &gi) in grad_inter.iter().enumerate() {
             let offset = r * self.in_dim;
-            let gi = grad_inter[r];
-            for i in 0..self.in_dim {
-                self.grad_a[offset + i] += gi * x[i];
+            for (i, &xi) in x.iter().enumerate() {
+                self.grad_a[offset + i] += gi * xi;
             }
         }
 
@@ -277,13 +276,12 @@ impl QloraLinearLayer {
             }
 
             // Contribution from frozen base weights
-            for o in 0..self.out_dim {
-                let go = grad_out[o];
+            for (o, &go) in grad_out.iter().enumerate() {
                 let row_offset = o * self.in_dim;
-                for i in 0..self.in_dim {
+                for (i, gin_slot) in gin.iter_mut().enumerate() {
                     let weight_idx = row_offset + i;
                     let byte_idx = weight_idx / 2;
-                    let nibble = if weight_idx % 2 == 0 {
+                    let nibble = if weight_idx.is_multiple_of(2) {
                         self.base_weights_nf4[byte_idx] & 0x0F
                     } else {
                         (self.base_weights_nf4[byte_idx] >> 4) & 0x0F
@@ -291,7 +289,7 @@ impl QloraLinearLayer {
                     let block_idx = weight_idx / NF4_BLOCK_SIZE;
                     let scale = self.base_scales[block_idx];
                     let w = scale * NF4_VALUES[nibble as usize];
-                    gin[i] += go * w;
+                    *gin_slot += go * w;
                 }
             }
         }
@@ -334,6 +332,7 @@ impl QloraLinearLayer {
         self.grad_b.fill(0.0);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn apply_adamw_slice(
         params: &mut [f32],
         grads: &[f32],
@@ -445,7 +444,10 @@ impl UnslothQloraTrainer {
 
     /// Conditionally triggers optimization step when gradient accumulation target is reached.
     pub fn maybe_optimizer_step(&mut self) -> bool {
-        if self.micro_step_count % self.config.gradient_accumulation_steps == 0 {
+        if self
+            .micro_step_count
+            .is_multiple_of(self.config.gradient_accumulation_steps)
+        {
             let lr = self.current_lr();
             let cfg = self.config.clone();
             for layer in self.layers.values_mut() {
@@ -551,7 +553,7 @@ impl UnslothQloraTrainer {
         let header_json = format!("{{{}}}", header_entries.join(","));
         let mut header_bytes = header_json.into_bytes();
         let padding = (8 - ((8 + header_bytes.len()) % 8)) % 8;
-        header_bytes.extend(std::iter::repeat(b' ').take(padding));
+        header_bytes.extend(std::iter::repeat_n(b' ', padding));
         let header_len = header_bytes.len() as u64;
 
         let mut file_bytes = Vec::with_capacity(8 + header_bytes.len() + data_buffer.len());

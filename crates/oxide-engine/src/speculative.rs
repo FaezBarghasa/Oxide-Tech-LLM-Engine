@@ -211,8 +211,7 @@ impl SpeculativeDecoderEngine {
                 .get(i)
                 .copied()
                 .flatten()
-                .map(|t| vec![t])
-                .unwrap_or_default();
+                .map_or_default(|t| vec![t]);
 
             let res = self.verify_draft_tokens(path, &path_probs, &tgt_probs, &rec);
             if res.num_accepted > best_result.num_accepted

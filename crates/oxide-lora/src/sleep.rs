@@ -153,12 +153,11 @@ impl SleepMemoryConsolidator {
         if self.episodic_buffer.len() >= self.config.max_episodic_buffer_size {
             return true;
         }
-        if let Some(interval) = self.config.auto_sleep_interval_secs {
-            if current_epoch_s >= self.last_sleep_epoch_s + interval
-                && !self.episodic_buffer.is_empty()
-            {
-                return true;
-            }
+        if let Some(interval) = self.config.auto_sleep_interval_secs
+            && current_epoch_s >= self.last_sleep_epoch_s + interval
+            && !self.episodic_buffer.is_empty()
+        {
+            return true;
         }
         false
     }
@@ -263,10 +262,12 @@ impl SleepMemoryConsolidator {
 
         // 4. Awakening: Package consolidated memory into an in-memory UnslothAdapter
         self.state = SleepState::Awakening;
-        let mut adapter_config = UnslothAdapterConfig::default();
-        adapter_config.r = self.config.lora_r;
-        adapter_config.lora_alpha = self.config.lora_alpha;
-        adapter_config.target_modules = vec![target_projection_name.to_string()];
+        let adapter_config = UnslothAdapterConfig {
+            r: self.config.lora_r,
+            lora_alpha: self.config.lora_alpha,
+            target_modules: vec![target_projection_name.to_string()],
+            ..Default::default()
+        };
 
         let mut consolidated_adapter = UnslothAdapter::new(&adapter_name, adapter_config);
         let mut tensor_pair = UnslothTensorPair::new(

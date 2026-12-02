@@ -126,7 +126,11 @@ impl UnslothAdapter {
                         if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(a_bytes) {
                             pair.lora_a.copy_from_slice(slice);
                         } else {
-                            for (chunk, out) in a_bytes.chunks_exact(4).zip(pair.lora_a.iter_mut())
+                            for (chunk, out) in a_bytes
+                                .as_chunks::<4>()
+                                .0
+                                .iter()
+                                .zip(pair.lora_a.iter_mut())
                             {
                                 *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                             }
@@ -134,7 +138,11 @@ impl UnslothAdapter {
                         if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(b_bytes) {
                             pair.lora_b.copy_from_slice(slice);
                         } else {
-                            for (chunk, out) in b_bytes.chunks_exact(4).zip(pair.lora_b.iter_mut())
+                            for (chunk, out) in b_bytes
+                                .as_chunks::<4>()
+                                .0
+                                .iter()
+                                .zip(pair.lora_b.iter_mut())
                             {
                                 *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                             }
@@ -182,14 +190,24 @@ impl UnslothAdapter {
                     if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(a_bytes) {
                         pair.lora_a.copy_from_slice(slice);
                     } else {
-                        for (chunk, out) in a_bytes.chunks_exact(4).zip(pair.lora_a.iter_mut()) {
+                        for (chunk, out) in a_bytes
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .zip(pair.lora_a.iter_mut())
+                        {
                             *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                         }
                     }
                     if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(b_bytes) {
                         pair.lora_b.copy_from_slice(slice);
                     } else {
-                        for (chunk, out) in b_bytes.chunks_exact(4).zip(pair.lora_b.iter_mut()) {
+                        for (chunk, out) in b_bytes
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .zip(pair.lora_b.iter_mut())
+                        {
                             *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                         }
                     }
@@ -235,7 +253,7 @@ impl UnslothAdapter {
         let rem = (8 + header_json.len()) % 8;
         if rem != 0 {
             let pad = 8 - rem;
-            header_json.extend(std::iter::repeat(' ').take(pad));
+            header_json.extend(std::iter::repeat_n(' ', pad));
         }
 
         let header_bytes = header_json.as_bytes();

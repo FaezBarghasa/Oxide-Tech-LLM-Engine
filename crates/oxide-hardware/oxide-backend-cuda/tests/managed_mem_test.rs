@@ -1,6 +1,4 @@
-use oxide_backend_cuda::driver::{
-    CUDA_MEMCPY_DEFAULT, CUDA_MEMCPY_HOST_TO_DEVICE, CUDA_SUCCESS, CudaDeviceBuffer, cudaError_t,
-};
+use oxide_backend_cuda::driver::{CUDA_MEMCPY_DEFAULT, CUDA_SUCCESS, cudaError_t};
 use std::ffi::c_void;
 use std::ptr;
 
@@ -64,7 +62,7 @@ fn test_managed_memory_behavior() {
 
     // Test 6: mmap source to managed memory destination via cudaMemcpyAsync
     let temp_path = "/tmp/test_cuda_mmap.bin";
-    std::fs::write(temp_path, &vec![0x77u8; size]).unwrap();
+    std::fs::write(temp_path, vec![0x77u8; size]).unwrap();
     let file = std::fs::File::open(temp_path).unwrap();
     let mmap = unsafe { memmap2::Mmap::map(&file).unwrap() };
     println!("mmap ptr: {:?}, len: {}", mmap.as_ptr(), mmap.len());
