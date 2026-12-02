@@ -13,6 +13,8 @@
 
 ## Table of Contents
 
+- [Executive Brief (CEO, CTO & HR)](docs/executive_brief_ceo_cto_hr.md)
+- [Verified Hardware Proof Ledger](docs/verified_hardware_proof.md)
 - [Architectural Charter & Immutable Invariants](#architectural-charter--immutable-invariants)
 - [Physical Hardware Benchmarks](#physical-hardware-benchmarks-rtx-4060-dgpu-8gb--zen-4-cpu)
 - [Performance Benchmarks & Comparative Evaluation (Detailed Docs)](docs/benchmarks_and_performance.md)

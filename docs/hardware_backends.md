@@ -1,5 +1,13 @@
 # Hardware Backends & Silicon Acceleration Matrix
 
+> **Hard-Proof Policy**: Only backends verified on physical silicon are marked **Verified**. All other backend crates in `crates/oxide-hardware/` are **Experimental / Unverified** until tested on physical target hardware.
+
+| Backend Crate | Target Hardware | Status |
+| :--- | :--- | :--- |
+| `oxide-backend-cuda` | NVIDIA CUDA (`sm_89` RTX 4060 8 GB verified) | **Verified** (Standard Transformers; Hybrid ShortConv/GDN fails cleanly with `BackendError`) |
+| `oxide-backend-cpu` | x86_64 (`AVX2`, `AVX-512` Zen 4 verified) | **Verified** |
+| `oxide-backend-rocm` / `metal` / `tpu` / `intel` / `qualcomm` / `rknn` / `hailo` | AMD / Apple / Google / Intel / Qualcomm / Rockchip / Hailo | **Experimental / Unverified** |
+
 ## Overview
 
 `Oxide-Tech-LLM-Engine` provides dedicated, bare-metal hardware backend crates in `crates/oxide-hardware/`. Each backend implements native kernel dispatch, zero-copy memory mapping, and hardware-specific synchronization mechanisms.
