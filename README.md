@@ -1,7 +1,7 @@
 # Oxide-Tech-LLM-Engine (`oxide-engine`)
 
 [![Rust 2024](https://img.shields.io/badge/rust-2024%20Edition-orange.svg)](https://www.rust-lang.org)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE-APACHE)
+[![License: AGPL-3.0 / GPL-3.0](https://img.shields.io/badge/license-AGPL--3.0%20%2F%20GPL--3.0-blue.svg)](LICENSE)
 [![Sponsor: GitHub](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-pink.svg)](SPONSORS.md)
 [![Open Collective](https://img.shields.io/badge/sponsor-Open%20Collective-blue.svg)](https://opencollective.com/oxide-tech)
 [![Safety: #![deny(unsafe_op_in_unsafe_fn)]](https://img.shields.io/badge/safety-%23!%5Bdeny(unsafe__op__in__unsafe__fn)%5D-brightgreen.svg)]()
@@ -45,6 +45,18 @@ The runtime is engineered around five strict, non-negotiable systems invariants:
 ---
 
 ## Physical Hardware Benchmarks (RTX 4060 dGPU 8GB & Zen 4 CPU)
+
+### Verified Real-Hardware Matrix (Hard Proof — `oxide-cli` v0.7.0)
+*Measured directly on bare-metal AMD Zen 4 (8C/16T) + NVIDIA GeForce RTX 4060 Laptop GPU (8GB VRAM) with `--greedy`:*
+
+| Model | Backend | TTFT | Decode Speed | Status & Observed Output |
+| :--- | :--- | :---: | :---: | :--- |
+| `qwen2.5-0.5b-instruct-q4_k_m.gguf` | **CUDA** | **10.06 ms** (`1,491.39 tok/s`) | **397.95 tok/s** | **PASS** — `"The capital of France is Paris."` |
+| `qwen2.5-0.5b-instruct-q4_k_m.gguf` | **CPU** | `288.26 ms` (`52.04 tok/s`) | **88.14 tok/s** | **PASS** — `"The capital of France is Paris."` |
+| `gemma-4-e2b-it.Q8_0.gguf` | **CUDA** | `46.26 ms` (`302.67 tok/s`) | **82.57 tok/s** | **VRAM OK / WIP** — Fits 35 layers in 8GB VRAM; tokenizer/coherence WIP |
+| `LFM3-1.7B-Q4_K_M.gguf` | **CUDA** | — | — | **Explicitly Unsupported** — Fails cleanly (`ShortConv/GDN` CUDA kernels pending; use `--backend cpu`) |
+
+> Unit test verification: `cargo test -p oxide-quant -p oxide-models --lib` (`36` + `23` = **59/59 passed**).
 
 > Complete empirical benchmarks, comparative logs, and reproducible commands are documented in **[`docs/benchmarks_and_performance.md`](docs/benchmarks_and_performance.md)**.
 
@@ -317,7 +329,7 @@ oxide-embed index --device auto
 
 ## License
 
-This project is licensed under the **Apache License, Version 2.0**.
+This project is dual-licensed under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)** and the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
 
-- See [LICENSE](LICENSE) for the full license text.
-- See [NOTICE](NOTICE) for copyright attribution and third-party notices.
+- See [LICENSE](LICENSE) for full open-source and commercial licensing terms.
+- Commercial licenses, enterprise SLAs, and custom silicon bring-up: `faez.barghasa.org@gmail.com`.
