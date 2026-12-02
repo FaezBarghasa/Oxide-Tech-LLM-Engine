@@ -58,9 +58,7 @@ fn test_gemv_q5_0_multithreaded() {
     let act_q8 = vec![crate::int_quant::BlockQ8_0::quantize(
         vector[0..32].try_into().unwrap(),
     )];
-    let avx_dot = unsafe {
-        crate::simd::x86_avx2::dot_q5_0_q8_0_row_avx2(&[blk], &act_q8)
-    };
+    let avx_dot = unsafe { crate::simd::x86_avx2::dot_q5_0_q8_0_row_avx2(&[blk], &act_q8) };
     let mut ref_dot = 0.0f32;
     for i in 0..32 {
         ref_dot += expected_chunk[i] * vector[i];
@@ -74,7 +72,12 @@ fn test_gemv_q5_0_multithreaded() {
         }
     }
     println!("expected: {}, got: {}", expected, output[0]);
-    assert!((expected - output[0]).abs() < 1e-1, "Q5_0 GEMV mismatch: expected {} but got {}", expected, output[0]);
+    assert!(
+        (expected - output[0]).abs() < 1e-1,
+        "Q5_0 GEMV mismatch: expected {} but got {}",
+        expected,
+        output[0]
+    );
     for &val in &output {
         assert!(val.is_finite());
     }

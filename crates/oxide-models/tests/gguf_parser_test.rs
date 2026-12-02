@@ -9,14 +9,25 @@ fn test_inspect_qwen_tensors() {
         let mut recurrent_layers = Vec::new();
         let mut attn_layers = Vec::new();
         for i in 0..64 {
-            if gguf.tensors.contains_key(&format!("blk.{i}.ssm_conv1d.weight")) {
+            if gguf
+                .tensors
+                .contains_key(&format!("blk.{i}.ssm_conv1d.weight"))
+            {
                 recurrent_layers.push(i);
             } else {
                 attn_layers.push(i);
             }
         }
-        println!("Recurrent layers count: {}, list: {:?}", recurrent_layers.len(), recurrent_layers);
-        println!("Full attention layers count: {}, list: {:?}", attn_layers.len(), attn_layers);
+        println!(
+            "Recurrent layers count: {}, list: {:?}",
+            recurrent_layers.len(),
+            recurrent_layers
+        );
+        println!(
+            "Full attention layers count: {}, list: {:?}",
+            attn_layers.len(),
+            attn_layers
+        );
     }
 }
 

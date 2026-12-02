@@ -161,9 +161,9 @@ impl SlabPoolArena {
         }
 
         // Steal from other NUMA nodes if primary is exhausted
-        for node in 0..self.num_numa_nodes {
+        for (node, queue) in self.free_queues.iter().enumerate().take(self.num_numa_nodes) {
             if node != primary_node
-                && let Some(slab_id) = self.free_queues[node].pop()
+                && let Some(slab_id) = queue.pop()
             {
                 return Some(slab_id);
             }
@@ -176,8 +176,8 @@ impl SlabPoolArena {
     pub fn free_slab(&self, slab_id: u32) {
         if (slab_id as usize) < self.total_slabs_per_layer {
             let node = self.slabs[0][slab_id as usize].numa_node as usize;
-            for layer in 0..self.num_layers {
-                self.slabs[layer][slab_id as usize].reset();
+            for layer_slabs in self.slabs.iter().take(self.num_layers) {
+                layer_slabs[slab_id as usize].reset();
             }
             self.free_queues[node % self.num_numa_nodes].push(slab_id);
         }

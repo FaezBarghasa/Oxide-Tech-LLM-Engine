@@ -58,7 +58,7 @@ impl PcbBoardGraph {
     pub fn export_kicad_pcb(&self) -> String {
         let mut out = String::new();
         out.push_str("(kicad_pcb (version 20231120) (generator oxide-eda)\n");
-        out.push_str(&format!("  (layers (1 F.Cu signal) (31 B.Cu signal))\n"));
+        out.push_str("  (layers (1 F.Cu signal) (31 B.Cu signal))\n");
 
         // Board outline rectangle
         out.push_str(&format!(
@@ -72,10 +72,7 @@ impl PcbBoardGraph {
                 "  (footprint \"Default\" (layer \"{}\") (at {} {} {})\n",
                 p.layer, p.position.x_mm, p.position.y_mm, p.rotation_deg
             ));
-            out.push_str(&format!(
-                "    (property \"Reference\" \"{}\")\n",
-                p.ref_des
-            ));
+            out.push_str(&format!("    (property \"Reference\" \"{}\")\n", p.ref_des));
             out.push_str("  )\n");
         }
 

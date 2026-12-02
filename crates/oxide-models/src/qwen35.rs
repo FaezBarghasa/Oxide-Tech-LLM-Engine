@@ -57,9 +57,7 @@ impl Qwen35Config {
         let intermediate_dim = gguf
             .get_u32(&format!("{prefix}.feed_forward_length"))
             .unwrap_or(17408) as usize;
-        let num_layers = gguf
-            .get_u32(&format!("{prefix}.block_count"))
-            .unwrap_or(64) as usize;
+        let num_layers = gguf.get_u32(&format!("{prefix}.block_count")).unwrap_or(64) as usize;
         let num_heads = gguf
             .get_u32(&format!("{prefix}.attention.head_count"))
             .unwrap_or(24) as usize;
@@ -139,16 +137,24 @@ impl Qwen35Model {
         let inter = config.intermediate_dim;
 
         // Load token embedding
-        let token_embd = Llama3Model::extract_gguf_tensor(gguf, "token_embd.weight", data_slice, v, h)
-            .ok_or_else(|| EngineError::ModelNotFound("token_embd.weight".to_string()))?;
+        let token_embd =
+            Llama3Model::extract_gguf_tensor(gguf, "token_embd.weight", data_slice, v, h)
+                .ok_or_else(|| EngineError::ModelNotFound("token_embd.weight".to_string()))?;
 
         // Load output norm
         let mut output_norm = vec![1.0f32; h];
-        Llama3Model::extract_gguf_tensor_to_buffer(gguf, "output_norm.weight", data_slice, &mut output_norm);
+        Llama3Model::extract_gguf_tensor_to_buffer(
+            gguf,
+            "output_norm.weight",
+            data_slice,
+            &mut output_norm,
+        );
 
         // Load output head
         let output = Llama3Model::extract_gguf_tensor(gguf, "output.weight", data_slice, v, h)
-            .or_else(|| Llama3Model::extract_gguf_tensor(gguf, "token_embd.weight", data_slice, v, h))
+            .or_else(|| {
+                Llama3Model::extract_gguf_tensor(gguf, "token_embd.weight", data_slice, v, h)
+            })
             .ok_or_else(|| EngineError::ModelNotFound("output.weight".to_string()))?;
 
         let mut layers = Vec::with_capacity(config.num_layers);
@@ -177,7 +183,8 @@ impl Qwen35Model {
                 data_slice,
                 inter,
                 h,
-            ).ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_gate.weight")))?;
+            )
+            .ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_gate.weight")))?;
 
             let ffn_up = Llama3Model::extract_gguf_tensor(
                 gguf,
@@ -185,7 +192,8 @@ impl Qwen35Model {
                 data_slice,
                 inter,
                 h,
-            ).ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_up.weight")))?;
+            )
+            .ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_up.weight")))?;
 
             let ffn_down = Llama3Model::extract_gguf_tensor(
                 gguf,
@@ -193,10 +201,13 @@ impl Qwen35Model {
                 data_slice,
                 h,
                 inter,
-            ).ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_down.weight")))?;
+            )
+            .ok_or_else(|| EngineError::ModelNotFound(format!("blk.{il}.ffn_down.weight")))?;
 
             // Check if layer is recurrent
-            let is_recurrent = gguf.tensors.contains_key(&format!("blk.{il}.ssm_conv1d.weight"));
+            let is_recurrent = gguf
+                .tensors
+                .contains_key(&format!("blk.{il}.ssm_conv1d.weight"));
 
             if is_recurrent {
                 let wqkv = Llama3Model::extract_gguf_tensor(

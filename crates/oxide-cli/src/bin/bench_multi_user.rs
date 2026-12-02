@@ -130,11 +130,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     for i in 0..users {
         let decoded = tokenizer.decode(&user_completions[i]);
         let preview: String = decoded.chars().take(100).collect();
-        println!(
-            "User {} Output (first 100 chars): {:?}",
-            i + 1,
-            preview
-        );
+        println!("User {} Output (first 100 chars): {:?}", i + 1, preview);
     }
     println!("============================================================");
 

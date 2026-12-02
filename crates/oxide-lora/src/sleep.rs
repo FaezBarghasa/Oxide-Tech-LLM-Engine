@@ -154,7 +154,9 @@ impl SleepMemoryConsolidator {
             return true;
         }
         if let Some(interval) = self.config.auto_sleep_interval_secs {
-            if current_epoch_s >= self.last_sleep_epoch_s + interval && !self.episodic_buffer.is_empty() {
+            if current_epoch_s >= self.last_sleep_epoch_s + interval
+                && !self.episodic_buffer.is_empty()
+            {
                 return true;
             }
         }
@@ -281,7 +283,8 @@ impl SleepMemoryConsolidator {
 
         // Prune consolidated experiences from buffer
         let consolidated_ids: Vec<u64> = candidates.iter().map(|e| e.id).collect();
-        self.episodic_buffer.retain(|e| !consolidated_ids.contains(&e.id));
+        self.episodic_buffer
+            .retain(|e| !consolidated_ids.contains(&e.id));
 
         self.last_sleep_epoch_s = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -352,8 +355,16 @@ mod tests {
         // Verify report metrics
         assert_eq!(report.experiences_consolidated, 2);
         assert_eq!(report.dream_iterations_run, 3);
-        assert!(adapter.layers.contains_key("model.layers.0.self_attn.q_proj"));
-        assert!(report.consolidated_adapter_name.starts_with("sleep_consolidated_ep_"));
+        assert!(
+            adapter
+                .layers
+                .contains_key("model.layers.0.self_attn.q_proj")
+        );
+        assert!(
+            report
+                .consolidated_adapter_name
+                .starts_with("sleep_consolidated_ep_")
+        );
 
         // Verify episodic buffer pruned consolidated items and kept un-consolidated item
         assert_eq!(consolidator.episodic_buffer.len(), 1);

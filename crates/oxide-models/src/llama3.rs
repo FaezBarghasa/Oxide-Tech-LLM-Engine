@@ -3479,8 +3479,13 @@ impl Llama3Model {
                     eps,
                     self.config.is_gemma,
                 );
-                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
-                    eprintln!("[CPU L{}] attn_norm: {:?}", layer_idx, &scratch.norm_hidden[..4]);
+                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                {
+                    eprintln!(
+                        "[CPU L{}] attn_norm: {:?}",
+                        layer_idx,
+                        &scratch.norm_hidden[..4]
+                    );
                 }
 
                 // Fused Q, K, V Projections via SIMD GEMV
@@ -3511,7 +3516,10 @@ impl Llama3Model {
                         *v_val += b_val;
                     }
                 }
-                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() && position == 0 {
+                if (layer_idx == 0 || layer_idx == 2)
+                    && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    && position == 0
+                {
                     eprintln!("[CPU L{}] q_after_bias: {:?}", layer_idx, &scratch.q[..4]);
                     eprintln!("[CPU L{}] k_after_bias: {:?}", layer_idx, &scratch.k[..4]);
                     eprintln!("[CPU L{}] v_after_bias: {:?}", layer_idx, &scratch.v[..4]);
@@ -3653,10 +3661,25 @@ impl Llama3Model {
                     scratch.hidden[i] += scratch.o_proj_out[i];
                 }
 
-                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() && position == 0 {
-                    eprintln!("[CPU L{}] attn_out: {:?}", layer_idx, &scratch.attn_out[..4]);
-                    eprintln!("[CPU L{}] o_proj_out: {:?}", layer_idx, &scratch.o_proj_out[..4]);
-                    eprintln!("[CPU L{}] hid_after_attn: {:?}", layer_idx, &scratch.hidden[..4]);
+                if (layer_idx == 0 || layer_idx == 2)
+                    && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    && position == 0
+                {
+                    eprintln!(
+                        "[CPU L{}] attn_out: {:?}",
+                        layer_idx,
+                        &scratch.attn_out[..4]
+                    );
+                    eprintln!(
+                        "[CPU L{}] o_proj_out: {:?}",
+                        layer_idx,
+                        &scratch.o_proj_out[..4]
+                    );
+                    eprintln!(
+                        "[CPU L{}] hid_after_attn: {:?}",
+                        layer_idx,
+                        &scratch.hidden[..4]
+                    );
                 }
             }
         }
@@ -3733,9 +3756,16 @@ impl Llama3Model {
                 scratch.hidden[i] += scratch.mlp_out[i];
             }
 
-            if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() && position == 0 {
+            if (layer_idx == 0 || layer_idx == 2)
+                && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                && position == 0
+            {
                 eprintln!("[CPU L{}] mlp_out: {:?}", layer_idx, &scratch.mlp_out[..4]);
-                eprintln!("[CPU L{}] hid_after_mlp: {:?}", layer_idx, &scratch.hidden[..4]);
+                eprintln!(
+                    "[CPU L{}] hid_after_mlp: {:?}",
+                    layer_idx,
+                    &scratch.hidden[..4]
+                );
             }
         }
 
@@ -3747,7 +3777,11 @@ impl Llama3Model {
         }
 
         if position == 0 && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
-            eprintln!("[CPU L{}] hid_after_mlp: {:?}", layer_idx, &scratch.hidden[..4]);
+            eprintln!(
+                "[CPU L{}] hid_after_mlp: {:?}",
+                layer_idx,
+                &scratch.hidden[..4]
+            );
         }
     }
 
@@ -3895,7 +3929,11 @@ impl Llama3Model {
         }
 
         if position == 0 && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
-            eprintln!("[CPU L{}] hid_after_mlp: {:?}", layer_idx, &scratch.hidden[..4]);
+            eprintln!(
+                "[CPU L{}] hid_after_mlp: {:?}",
+                layer_idx,
+                &scratch.hidden[..4]
+            );
         }
     }
 
@@ -4095,7 +4133,10 @@ impl Llama3Model {
         let mut batch_attn_out = vec![0.0f32; b * max_attn_out];
         let mut batch_attn_q8 = vec![Vec::with_capacity(max_attn_out / 256 + 1); b];
         for q8 in &mut batch_attn_q8 {
-            q8.resize(max_attn_out / 256 + 1, oxide_quant::int_quant::BlockQ8_K::default());
+            q8.resize(
+                max_attn_out / 256 + 1,
+                oxide_quant::int_quant::BlockQ8_K::default(),
+            );
         }
         let mut batch_o_out = vec![0.0f32; b * h];
 
@@ -4267,11 +4308,22 @@ impl Llama3Model {
                         let q_off = t0 * max_q_dim;
                         let k_off = t0 * max_k_dim;
                         let v_off = t0 * max_v_dim;
-                        eprintln!("[CPU L0 PREFILL t0] cur_head_dim: {}, cur_heads: {}, cur_kv_heads: {}, rope_head_dim: {}",
-                            cur_head_dim, cur_heads, cur_kv_heads, rope_engine.config.head_dim);
-                        eprintln!("[CPU L0 PREFILL t0] q_after_bias: {:?}", &batch_q[q_off..q_off + 4]);
-                        eprintln!("[CPU L0 PREFILL t0] k_after_bias: {:?}", &batch_k[k_off..k_off + 4]);
-                        eprintln!("[CPU L0 PREFILL t0] v_after_bias: {:?}", &batch_v[v_off..v_off + 4]);
+                        eprintln!(
+                            "[CPU L0 PREFILL t0] cur_head_dim: {}, cur_heads: {}, cur_kv_heads: {}, rope_head_dim: {}",
+                            cur_head_dim, cur_heads, cur_kv_heads, rope_engine.config.head_dim
+                        );
+                        eprintln!(
+                            "[CPU L0 PREFILL t0] q_after_bias: {:?}",
+                            &batch_q[q_off..q_off + 4]
+                        );
+                        eprintln!(
+                            "[CPU L0 PREFILL t0] k_after_bias: {:?}",
+                            &batch_k[k_off..k_off + 4]
+                        );
+                        eprintln!(
+                            "[CPU L0 PREFILL t0] v_after_bias: {:?}",
+                            &batch_v[v_off..v_off + 4]
+                        );
                     }
 
                     // Attn Q/K norm if present
@@ -4413,7 +4465,10 @@ impl Llama3Model {
                     if layer_idx == 0 && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
                         let last_t = b - 1;
                         let a_off = last_t * max_attn_out;
-                        eprintln!("[CPU L0 PREFILL] attn_out: {:?}", &batch_attn_out[a_off..a_off + 4]);
+                        eprintln!(
+                            "[CPU L0 PREFILL] attn_out: {:?}",
+                            &batch_attn_out[a_off..a_off + 4]
+                        );
                     }
 
                     // Post-attention norm (Gemma 2 / Nemotron)
@@ -4445,7 +4500,10 @@ impl Llama3Model {
 
                     if layer_idx == 0 && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
                         let last_t = b - 1;
-                        eprintln!("[CPU L0 PREFILL] hid_after_attn: {:?}", &batch_hidden[last_t * h..last_t * h + 4]);
+                        eprintln!(
+                            "[CPU L0 PREFILL] hid_after_attn: {:?}",
+                            &batch_hidden[last_t * h..last_t * h + 4]
+                        );
                     }
                 }
             }

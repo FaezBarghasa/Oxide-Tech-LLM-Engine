@@ -22,7 +22,8 @@ pub use oxide_models::tokenizer::GgufTokenizer;
 
 pub use oxide_3d::{
     Hi3dConfig, Hi3dEngine, Hunyuan3dConfig, Hunyuan3dEngine, LocalMeshEngine, Mesh3dEngine,
-    Mesh3dEngineKind, MeshGenerationRequest, MultiViewInput, TriangleFace, Vertex3d, WatertightMesh,
+    Mesh3dEngineKind, MeshGenerationRequest, MultiViewInput, TriangleFace, Vertex3d,
+    WatertightMesh,
 };
 pub use oxide_eda::{
     ComponentPlacement, ComponentSymbol, EdaBoardArtifact, EdaDrcVerifier, EdaEngine,
@@ -400,8 +401,13 @@ impl OxideEngine {
         importance_score: f32,
         topic_tag: Option<&str>,
     ) {
-        self.sleep_consolidator
-            .record_experience(prompt, response, tokens, importance_score, topic_tag);
+        self.sleep_consolidator.record_experience(
+            prompt,
+            response,
+            tokens,
+            importance_score,
+            topic_tag,
+        );
     }
 
     /// Triggers the Google Research SLEEP Continual Learning phase:
@@ -506,7 +512,9 @@ mod tests {
             board_height_mm: 30.0,
             layer_count: 2,
         };
-        let pcb_kicad = engine.generate_eda_board(req_eda).expect("EDA PCB produced");
+        let pcb_kicad = engine
+            .generate_eda_board(req_eda)
+            .expect("EDA PCB produced");
         assert!(pcb_kicad.contains("kicad_pcb"));
     }
 
@@ -523,13 +531,20 @@ mod tests {
         let mut inter_r = vec![0.0f32; 16];
         let mut out = vec![0.0f32; 32];
 
-        let layer = trainer.layers.get("model.layers.0.self_attn.v_proj").unwrap();
+        let layer = trainer
+            .layers
+            .get("model.layers.0.self_attn.v_proj")
+            .unwrap();
         layer.forward(&input, &mut inter_r, &mut out);
         assert_eq!(out.len(), 32);
 
         let adapter = trainer.to_unsloth_adapter("live_trained_persona");
         assert_eq!(adapter.name, "live_trained_persona");
-        assert!(adapter.layers.contains_key("model.layers.0.self_attn.v_proj"));
+        assert!(
+            adapter
+                .layers
+                .contains_key("model.layers.0.self_attn.v_proj")
+        );
     }
 
     #[test]

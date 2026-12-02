@@ -41,7 +41,8 @@ pub struct Hunyuan3dEngine {
 impl Hunyuan3dEngine {
     #[must_use]
     pub fn new(config: Hunyuan3dConfig) -> Self {
-        let scheduler = FlowMatchingScheduler::new(config.num_inference_steps, OdeSolverKind::Euler);
+        let scheduler =
+            FlowMatchingScheduler::new(config.num_inference_steps, OdeSolverKind::Euler);
         Self { config, scheduler }
     }
 

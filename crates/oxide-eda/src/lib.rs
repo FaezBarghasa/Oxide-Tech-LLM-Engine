@@ -119,7 +119,9 @@ mod tests {
             layer_count: 2,
         };
 
-        let artifact = engine.synthesize_project(&req).expect("Project synthesized");
+        let artifact = engine
+            .synthesize_project(&req)
+            .expect("Project synthesized");
         assert!(artifact.schematic_kicad.contains("kicad_sch"));
         assert!(artifact.pcb_kicad.contains("kicad_pcb"));
         assert!(artifact.report.is_valid);

@@ -34,12 +34,8 @@ unsafe extern "C" {
     pub fn cudaGetDeviceCount(count: *mut i32) -> cudaError_t;
     pub fn cudaMalloc(dev_ptr: *mut *mut c_void, size: usize) -> cudaError_t;
     pub fn cudaMallocManaged(dev_ptr: *mut *mut c_void, size: usize, flags: u32) -> cudaError_t;
-    pub fn cudaMemAdvise(
-        dev_ptr: const_ptr,
-        count: usize,
-        advice: u32,
-        device: i32,
-    ) -> cudaError_t;
+    pub fn cudaMemAdvise(dev_ptr: const_ptr, count: usize, advice: u32, device: i32)
+    -> cudaError_t;
     pub fn cudaMemGetInfo(free: *mut usize, total: *mut usize) -> cudaError_t;
     pub fn cudaFree(dev_ptr: *mut c_void) -> cudaError_t;
     pub fn cudaHostAlloc(pHost: *mut *mut c_void, size: usize, flags: u32) -> cudaError_t;
@@ -1125,7 +1121,11 @@ impl CudaDeviceBuffer {
             // Synchronize stream before host CPU write to avoid host/GPU data race on reused managed buffers.
             unsafe {
                 cudaStreamSynchronize(stream);
-                std::ptr::copy_nonoverlapping(src.as_ptr().cast::<u8>(), self.ptr.cast::<u8>(), bytes);
+                std::ptr::copy_nonoverlapping(
+                    src.as_ptr().cast::<u8>(),
+                    self.ptr.cast::<u8>(),
+                    bytes,
+                );
             }
             return Ok(());
         }
@@ -1157,7 +1157,11 @@ impl CudaDeviceBuffer {
         if self.is_managed {
             unsafe {
                 cudaStreamSynchronize(stream);
-                std::ptr::copy_nonoverlapping(self.ptr.cast::<u8>(), dst.as_mut_ptr().cast::<u8>(), bytes);
+                std::ptr::copy_nonoverlapping(
+                    self.ptr.cast::<u8>(),
+                    dst.as_mut_ptr().cast::<u8>(),
+                    bytes,
+                );
             }
             return Ok(());
         }

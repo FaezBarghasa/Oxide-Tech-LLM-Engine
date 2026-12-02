@@ -10,10 +10,10 @@ use std::collections::HashMap;
 /// Electronic Component representation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComponentSymbol {
-    pub ref_des: String,       // e.g. "R1", "C3", "U1"
-    pub mpn: String,           // e.g. "TPS54302DDCR"
-    pub value: String,         // e.g. "10uF", "10k"
-    pub footprint: String,     // e.g. "Package_TO_SOT_SMD:SOT-23-6"
+    pub ref_des: String,   // e.g. "R1", "C3", "U1"
+    pub mpn: String,       // e.g. "TPS54302DDCR"
+    pub value: String,     // e.g. "10uF", "10k"
+    pub footprint: String, // e.g. "Package_TO_SOT_SMD:SOT-23-6"
     pub pins: Vec<PinEntry>,
 }
 
@@ -111,12 +111,12 @@ impl SchematicGraph {
                 "  (symbol (lib_id \"{}\") (at 100 100 0) (unit 1)\n",
                 comp.footprint
             ));
-            out.push_str(&format!(
-                "    (property \"Reference\" \"{}\")\n",
-                ref_des
-            ));
+            out.push_str(&format!("    (property \"Reference\" \"{}\")\n", ref_des));
             out.push_str(&format!("    (property \"Value\" \"{}\")\n", comp.value));
-            out.push_str(&format!("    (property \"Footprint\" \"{}\")\n", comp.footprint));
+            out.push_str(&format!(
+                "    (property \"Footprint\" \"{}\")\n",
+                comp.footprint
+            ));
             out.push_str("  )\n");
         }
 

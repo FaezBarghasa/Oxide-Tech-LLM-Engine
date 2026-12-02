@@ -73,7 +73,11 @@ impl EdaDrcVerifier {
                 violations.push(RuleViolation {
                     rule_id: "ERC_SINGLE_PIN_NET".to_string(),
                     severity: RuleSeverity::Warning,
-                    message: format!("Net {} has only {} connection", net_name, net.connected_pins.len()),
+                    message: format!(
+                        "Net {} has only {} connection",
+                        net_name,
+                        net.connected_pins.len()
+                    ),
                     element_id: net_name.clone(),
                 });
             }

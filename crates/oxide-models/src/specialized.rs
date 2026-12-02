@@ -1120,7 +1120,9 @@ impl EdaPcbEngine {
 
         let eda_req = oxide_eda::EdaSynthesisRequest {
             project_name: board_name.to_string(),
-            specification_prompt: format!("Synthesize layout for {board_name} with {component_count} components"),
+            specification_prompt: format!(
+                "Synthesize layout for {board_name} with {component_count} components"
+            ),
             board_width_mm: board_width,
             board_height_mm: board_height,
             layer_count: self.max_layers.max(2) as usize,
@@ -1195,7 +1197,10 @@ impl ParametricCadEngine {
         let volume = dims_xyz[0] * dims_xyz[1] * dims_xyz[2];
         let cube_req = oxide_3d::MeshGenerationRequest {
             engine: oxide_3d::Mesh3dEngineKind::Hunyuan3d21,
-            prompt_or_condition: format!("Parametric CAD bounding box {}x{}x{}", dims_xyz[0], dims_xyz[1], dims_xyz[2]),
+            prompt_or_condition: format!(
+                "Parametric CAD bounding box {}x{}x{}",
+                dims_xyz[0], dims_xyz[1], dims_xyz[2]
+            ),
             input_images: Vec::new(),
             export_glb: true,
         };
@@ -2274,7 +2279,9 @@ mod tests {
     #[test]
     fn test_parametric_cad_engine_generation() {
         let engine = ParametricCadEngine::new(0.01, 10);
-        let cad = engine.generate_cad_model("cube_001", [10.0, 10.0, 10.0]).unwrap();
+        let cad = engine
+            .generate_cad_model("cube_001", [10.0, 10.0, 10.0])
+            .unwrap();
         assert_eq!(cad.model_id, "cube_001");
         assert!(cad.mesh_vertex_count > 0);
         assert!(cad.mesh_triangle_count > 0);

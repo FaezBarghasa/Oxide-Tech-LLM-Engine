@@ -134,41 +134,68 @@ impl ServerMetrics {
         let _ = writeln!(out, "# TYPE oxide_up gauge");
         let _ = writeln!(out, "oxide_up {up}");
 
-        let _ = writeln!(out, "# HELP oxide_ready Server readiness status (0 when draining)");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_ready Server readiness status (0 when draining)"
+        );
         let _ = writeln!(out, "# TYPE oxide_ready gauge");
         let _ = writeln!(out, "oxide_ready {ready_val}");
 
-        let _ = writeln!(out, "# HELP oxide_active_requests In-flight HTTP inference requests");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_active_requests In-flight HTTP inference requests"
+        );
         let _ = writeln!(out, "# TYPE oxide_active_requests gauge");
         let _ = writeln!(out, "oxide_active_requests {active_reqs}");
 
-        let _ = writeln!(out, "# HELP oxide_active_inference_slots Number of currently leased inference slots");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_active_inference_slots Number of currently leased inference slots"
+        );
         let _ = writeln!(out, "# TYPE oxide_active_inference_slots gauge");
         let _ = writeln!(out, "oxide_active_inference_slots {active_slots}");
 
-        let _ = writeln!(out, "# HELP oxide_max_inference_slots Maximum configured continuous batching slots");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_max_inference_slots Maximum configured continuous batching slots"
+        );
         let _ = writeln!(out, "# TYPE oxide_max_inference_slots gauge");
         let _ = writeln!(out, "oxide_max_inference_slots {max_slots}");
 
-        let _ = writeln!(out, "# HELP oxide_requests_total Total HTTP inference requests by status class");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_requests_total Total HTTP inference requests by status class"
+        );
         let _ = writeln!(out, "# TYPE oxide_requests_total counter");
         let _ = writeln!(out, "oxide_requests_total{{status=\"2xx\"}} {r2}");
         let _ = writeln!(out, "oxide_requests_total{{status=\"429\"}} {r429}");
         let _ = writeln!(out, "oxide_requests_total{{status=\"5xx\"}} {r5}");
 
-        let _ = writeln!(out, "# HELP oxide_tokens_prompt_total Total prompt tokens processed");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_tokens_prompt_total Total prompt tokens processed"
+        );
         let _ = writeln!(out, "# TYPE oxide_tokens_prompt_total counter");
         let _ = writeln!(out, "oxide_tokens_prompt_total {prompt_toks}");
 
-        let _ = writeln!(out, "# HELP oxide_tokens_generated_total Total completion tokens generated");
+        let _ = writeln!(
+            out,
+            "# HELP oxide_tokens_generated_total Total completion tokens generated"
+        );
         let _ = writeln!(out, "# TYPE oxide_tokens_generated_total counter");
         let _ = writeln!(out, "oxide_tokens_generated_total {gen_toks}");
 
         if let Some((free, total)) = vram {
-            let _ = writeln!(out, "# HELP oxide_vram_free_bytes Free physical GPU VRAM in bytes");
+            let _ = writeln!(
+                out,
+                "# HELP oxide_vram_free_bytes Free physical GPU VRAM in bytes"
+            );
             let _ = writeln!(out, "# TYPE oxide_vram_free_bytes gauge");
             let _ = writeln!(out, "oxide_vram_free_bytes {free}");
-            let _ = writeln!(out, "# HELP oxide_vram_total_bytes Total physical GPU VRAM in bytes");
+            let _ = writeln!(
+                out,
+                "# HELP oxide_vram_total_bytes Total physical GPU VRAM in bytes"
+            );
             let _ = writeln!(out, "# TYPE oxide_vram_total_bytes gauge");
             let _ = writeln!(out, "oxide_vram_total_bytes {total}");
         }

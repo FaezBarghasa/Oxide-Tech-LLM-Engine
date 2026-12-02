@@ -478,7 +478,10 @@ async fn chat_completions_handler(
     };
 
     let t_req_start = std::time::Instant::now();
-    state.metrics.active_requests.fetch_add(1, Ordering::Relaxed);
+    state
+        .metrics
+        .active_requests
+        .fetch_add(1, Ordering::Relaxed);
 
     let stream_mode = payload.stream.unwrap_or(false);
     let max_tokens = payload.max_tokens.unwrap_or(64);
@@ -601,10 +604,16 @@ async fn chat_completions_handler(
                 while let Some(event) = token_rx.recv().await {
                     let now = std::time::Instant::now();
                     if first {
-                        state.metrics.ttft.observe_us(now.duration_since(t_req_start).as_micros() as u64);
+                        state
+                            .metrics
+                            .ttft
+                            .observe_us(now.duration_since(t_req_start).as_micros() as u64);
                         first = false;
                     } else {
-                        state.metrics.tpot.observe_us(now.duration_since(last_tok_time).as_micros() as u64);
+                        state
+                            .metrics
+                            .tpot
+                            .observe_us(now.duration_since(last_tok_time).as_micros() as u64);
                     }
                     last_tok_time = now;
                     generated_text.push_str(&tokenizer.decode_token(event.token_id));
@@ -618,7 +627,10 @@ async fn chat_completions_handler(
                     .tokens_generated_total
                     .fetch_add(completion_tokens as u64, Ordering::Relaxed);
                 state.metrics.requests_2xx.fetch_add(1, Ordering::Relaxed);
-                state.metrics.active_requests.fetch_sub(1, Ordering::Relaxed);
+                state
+                    .metrics
+                    .active_requests
+                    .fetch_sub(1, Ordering::Relaxed);
                 drop(permit);
 
                 let response = ChatCompletionResponse {
@@ -643,7 +655,10 @@ async fn chat_completions_handler(
                 return Json(response).into_response();
             }
             Err(e) => {
-                state.metrics.active_requests.fetch_sub(1, Ordering::Relaxed);
+                state
+                    .metrics
+                    .active_requests
+                    .fetch_sub(1, Ordering::Relaxed);
                 state.metrics.requests_429.fetch_add(1, Ordering::Relaxed);
                 drop(permit);
                 tracing::warn!("ContinuousBatchingEngine enqueue rejected: {e}");
@@ -1220,7 +1235,9 @@ pub async fn start_server(
         .with_graceful_shutdown(async move {
             shutdown_signal().await;
             draining.store(true, Ordering::Release);
-            tracing::info!("Shutdown signal received; /readyz marked draining, draining in-flight requests");
+            tracing::info!(
+                "Shutdown signal received; /readyz marked draining, draining in-flight requests"
+            );
         })
         .await?;
     tracing::info!("Oxide-Tech-LLM-Engine shutdown cleanly");

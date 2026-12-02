@@ -157,7 +157,7 @@ impl EMeansCodebook {
         self.init_from_samples(data);
 
         let batch_size = config.batch_size.max(1).min(n);
-        let batches_per_epoch = (n + batch_size - 1) / batch_size;
+        let batches_per_epoch = n.div_ceil(batch_size);
         let total_steps = (config.epochs * batches_per_epoch).max(1);
 
         let mut step = 0;
@@ -176,7 +176,7 @@ impl EMeansCodebook {
                 // Step size with cosine annealing:
                 // alpha(t) = alpha_0 * (eps + (1 - eps) * 0.5 * (1 + cos(pi * t / M)))
                 let t_frac = (step as f32) / (total_steps as f32);
-                let cosine = 0.5 * (1.0 + (std::f32::consts::PI * t_frac).cos());
+                let cosine = f32::midpoint(1.0, (std::f32::consts::PI * t_frac).cos());
                 let alpha = config.alpha_0 * (config.epsilon + (1.0 - config.epsilon) * cosine);
 
                 batch_sums.fill(0.0);
@@ -292,7 +292,8 @@ mod tests {
         for (idx, c) in centers.iter().enumerate() {
             let q = codebook.quantize(c);
             codebook.dequantize(q, &mut reconstructed);
-            let dist = ((reconstructed[0] - c[0]).powi(2) + (reconstructed[1] - c[1]).powi(2)).sqrt();
+            let dist =
+                ((reconstructed[0] - c[0]).powi(2) + (reconstructed[1] - c[1]).powi(2)).sqrt();
             assert!(
                 dist < 0.5,
                 "Center {idx} reconstruction error {dist} should be < 0.5"

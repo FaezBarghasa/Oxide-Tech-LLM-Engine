@@ -12,24 +12,25 @@ if [ ! -f "$MODEL" ]; then
 fi
 
 echo "=== Starting oxide-engine serve on ${URL} with $(basename "$MODEL") ==="
-"$BIN" -m "$MODEL" -b cuda --serve "127.0.0.1:${PORT}" >/tmp/oxide_load_test.log 2>&1 &
+"$BIN" -m "$MODEL" -b cuda --serve "127.0.0.1:${PORT}" >"/tmp/oxide_load_test_${PORT}.log" 2>&1 &
 PID=$!
 trap 'kill -TERM "$PID" 2>/dev/null || true' EXIT
 
-for _ in $(seq 1 30); do
-  if curl -fsS "${URL}/readyz" >/dev/null 2>&1; then
+for _ in $(seq 1 60); do
+  if curl --noproxy '*' -fsS "${URL}/readyz" >/dev/null 2>&1; then
     break
   fi
   sleep 0.5
 done
 
-curl -fsS "${URL}/healthz" && echo ""
-curl -fsS "${URL}/readyz" && echo ""
+curl --noproxy '*' -fsS "${URL}/healthz" && echo ""
+curl --noproxy '*' -fsS "${URL}/readyz" && echo ""
 
 python3 - "$URL" <<'PY'
 import concurrent.futures, json, sys, time, urllib.request, urllib.error
 
 url = sys.argv[1] + "/v1/chat/completions"
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 def one_req(i):
     payload = json.dumps({
@@ -42,7 +43,7 @@ def one_req(i):
     req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
     t0 = time.perf_counter()
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with opener.open(req, timeout=30) as resp:
             body = json.loads(resp.read().decode())
             dt = (time.perf_counter() - t0) * 1000.0
             return resp.status, dt, body["usage"]["completion_tokens"]
@@ -63,7 +64,7 @@ for n in (1, 4, 8):
 PY
 
 echo "=== /metrics snapshot ==="
-curl -fsS "${URL}/metrics" | grep -E "^oxide_"
+curl --noproxy '*' -fsS "${URL}/metrics" | grep -E "^oxide_"
 
 echo "=== Testing graceful SIGTERM drain ==="
 kill -TERM "$PID"

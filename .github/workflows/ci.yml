@@ -15,5 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo check -p oxide-core -p oxide-quant -p oxide-models -p oxide-engine
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy -p oxide-core -p oxide-quant -p oxide-models -- -D warnings
       - run: cargo test -p oxide-core -p oxide-quant -p oxide-models --lib

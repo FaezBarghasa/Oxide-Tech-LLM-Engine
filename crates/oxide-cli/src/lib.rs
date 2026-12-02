@@ -262,10 +262,19 @@ pub struct RooflineArgs {
 
 #[derive(clap::Args, Debug, Clone)]
 pub struct MeshCliArgs {
-    #[arg(short, long, default_value = "cube", help = "Prompt or primitive (cube, sphere, cylinder, mesh)")]
+    #[arg(
+        short,
+        long,
+        default_value = "cube",
+        help = "Prompt or primitive (cube, sphere, cylinder, mesh)"
+    )]
     pub prompt: String,
 
-    #[arg(long, default_value = "watertight_out.glb", help = "Output GLB file path")]
+    #[arg(
+        long,
+        default_value = "watertight_out.glb",
+        help = "Output GLB file path"
+    )]
     pub output: PathBuf,
 
     #[arg(long, default_value_t = 32, help = "Voxel grid resolution")]
@@ -280,13 +289,22 @@ pub struct EdaCliArgs {
     #[arg(long, default_value_t = 8, help = "Number of components")]
     pub components: usize,
 
-    #[arg(long, default_value = "out_eda", help = "Output directory for .kicad_sch and .kicad_pcb")]
+    #[arg(
+        long,
+        default_value = "out_eda",
+        help = "Output directory for .kicad_sch and .kicad_pcb"
+    )]
     pub output_dir: PathBuf,
 }
 
 #[derive(clap::Args, Debug, Clone)]
 pub struct SleepCliArgs {
-    #[arg(short, long, default_value = "sleep_dream_ckpt.safetensors", help = "Output consolidated checkpoint")]
+    #[arg(
+        short,
+        long,
+        default_value = "sleep_dream_ckpt.safetensors",
+        help = "Output consolidated checkpoint"
+    )]
     pub checkpoint: PathBuf,
 
     #[arg(long, default_value_t = 5, help = "Consolidation epochs")]
@@ -1451,7 +1469,12 @@ async fn run_chat_session(
         // 1. Prefill prompt tokens through high-throughput chunked batched forward pass
         let mut cur_token = pipeline.prefill_prompt(&prompt_tokens)?;
         let ttft = Some(t_start.elapsed());
-        eprintln!("[PREFILL RESULT] prompt_tokens: {:?}, sampled_token: {}, text: {:?}", &prompt_tokens, cur_token, tokenizer.decode_token(cur_token));
+        eprintln!(
+            "[PREFILL RESULT] prompt_tokens: {:?}, sampled_token: {}, text: {:?}",
+            &prompt_tokens,
+            cur_token,
+            tokenizer.decode_token(cur_token)
+        );
 
         // 2. Decode first sampled token and continuation tokens
         let mut gen_count = 0usize;
@@ -2987,7 +3010,9 @@ pub fn run_gpu_unlock_probe(
 }
 
 /// Standalone Verification Tool (`oxide verify`)
-pub fn run_verify_command(args: &VerifyArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub fn run_verify_command(
+    args: &VerifyArgs,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     println!("=== Oxide Verification Engine ===");
     println!("Model: {}", args.model.display());
     println!("Backend: {}", args.backend);
@@ -3041,7 +3066,9 @@ pub fn run_verify_command(args: &VerifyArgs) -> Result<(), Box<dyn std::error::E
 }
 
 /// Hardware Auto-Profiler & Roofline Model (`oxide roofline`)
-pub fn run_roofline_command(args: &RooflineArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub fn run_roofline_command(
+    args: &RooflineArgs,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     println!("=== Oxide Silicon Roofline Auto-Profiler ===");
     println!("Target Backend: {}", args.backend);
 
@@ -3103,9 +3130,16 @@ pub fn run_roofline_command(args: &RooflineArgs) -> Result<(), Box<dyn std::erro
 }
 
 /// 3D Generative Geometry & Watertight Mesh Synthesis (`oxide mesh`)
-pub fn run_mesh_command(args: &MeshCliArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub fn run_mesh_command(
+    args: &MeshCliArgs,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     println!("=== Oxide-3D Generative Geometry Engine ===");
-    println!("Prompt: '{}' | Resolution: {}^3 | Output: {}", args.prompt, args.resolution, args.output.display());
+    println!(
+        "Prompt: '{}' | Resolution: {}^3 | Output: {}",
+        args.prompt,
+        args.resolution,
+        args.output.display()
+    );
 
     let req = oxide_3d::MeshGenerationRequest {
         engine: oxide_3d::Mesh3dEngineKind::Hunyuan3d21,
@@ -3121,18 +3155,30 @@ pub fn run_mesh_command(args: &MeshCliArgs) -> Result<(), Box<dyn std::error::Er
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(&args.output, &glb_bytes)?;
-    println!("[+] Successfully synthesized watertight .glb mesh ({} bytes) -> {}", glb_bytes.len(), args.output.display());
+    println!(
+        "[+] Successfully synthesized watertight .glb mesh ({} bytes) -> {}",
+        glb_bytes.len(),
+        args.output.display()
+    );
     Ok(())
 }
 
 /// Electronic Design Automation (EDA) Synthesis (`oxide eda`)
 pub fn run_eda_command(args: &EdaCliArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     println!("=== Oxide-EDA Hardware Synthesis Engine ===");
-    println!("Board: '{}' | Components: {} | Output Dir: {}", args.name, args.components, args.output_dir.display());
+    println!(
+        "Board: '{}' | Components: {} | Output Dir: {}",
+        args.name,
+        args.components,
+        args.output_dir.display()
+    );
 
     let req = oxide_eda::EdaSynthesisRequest {
         project_name: args.name.clone(),
-        specification_prompt: format!("Synthesize {} with {} components", args.name, args.components),
+        specification_prompt: format!(
+            "Synthesize {} with {} components",
+            args.name, args.components
+        ),
         board_width_mm: 60.0,
         board_height_mm: 45.0,
         layer_count: 4,
@@ -3147,16 +3193,35 @@ pub fn run_eda_command(args: &EdaCliArgs) -> Result<(), Box<dyn std::error::Erro
     std::fs::write(&sch_path, &artifact.schematic_kicad)?;
     std::fs::write(&pcb_path, &artifact.pcb_kicad)?;
 
-    println!("[+] Synthesized Schematic: {} ({} bytes)", sch_path.display(), artifact.schematic_kicad.len());
-    println!("[+] Synthesized PCB: {} ({} bytes, DRC clean = {})", pcb_path.display(), artifact.pcb_kicad.len(), artifact.report.is_valid);
-    println!("[+] DRC Violations: {}, ERC Violations: {}", artifact.report.drc_violations.len(), artifact.report.erc_violations.len());
+    println!(
+        "[+] Synthesized Schematic: {} ({} bytes)",
+        sch_path.display(),
+        artifact.schematic_kicad.len()
+    );
+    println!(
+        "[+] Synthesized PCB: {} ({} bytes, DRC clean = {})",
+        pcb_path.display(),
+        artifact.pcb_kicad.len(),
+        artifact.report.is_valid
+    );
+    println!(
+        "[+] DRC Violations: {}, ERC Violations: {}",
+        artifact.report.drc_violations.len(),
+        artifact.report.erc_violations.len()
+    );
     Ok(())
 }
 
 /// Google SLEEP Continual Learning Framework Consolidation (`oxide sleep`)
-pub fn run_sleep_command(args: &SleepCliArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub fn run_sleep_command(
+    args: &SleepCliArgs,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     println!("=== Google SLEEP Continual Learning Framework ===");
-    println!("Consolidation Epochs: {} | Output Checkpoint: {}", args.epochs, args.checkpoint.display());
+    println!(
+        "Consolidation Epochs: {} | Output Checkpoint: {}",
+        args.epochs,
+        args.checkpoint.display()
+    );
 
     let mut consolidator = oxide_lora::SleepMemoryConsolidator::new(oxide_lora::SleepConfig {
         importance_threshold: 0.1,
@@ -3178,7 +3243,8 @@ pub fn run_sleep_command(args: &SleepCliArgs) -> Result<(), Box<dyn std::error::
         );
     }
 
-    let (adapter, report) = consolidator.execute_sleep_cycle(256, "model.layers.0.mlp.down_proj")?;
+    let (adapter, report) =
+        consolidator.execute_sleep_cycle(256, "model.layers.0.mlp.down_proj")?;
     println!(
         "[+] Consolidated {} experiences. Loss: initial={:.4}, final={:.4}. Time: {} ms. State: {:?}",
         report.experiences_consolidated,
@@ -3189,7 +3255,11 @@ pub fn run_sleep_command(args: &SleepCliArgs) -> Result<(), Box<dyn std::error::
     );
 
     let safetensors_bytes = adapter.save_safetensors_bytes()?;
-    if let Some(parent) = args.checkpoint.parent().filter(|p| !p.as_os_str().is_empty()) {
+    if let Some(parent) = args
+        .checkpoint
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+    {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(&args.checkpoint, &safetensors_bytes)?;

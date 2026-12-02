@@ -860,10 +860,7 @@ impl SpecializedPipeline {
     }
 
     /// High-throughput unified ragged batched prefill pass across multiple user prompt streams in a single GPU pass.
-    pub fn prefill_ragged_batched(
-        &mut self,
-        sequences: &[(&[u32], usize)],
-    ) -> Result<Vec<u32>> {
+    pub fn prefill_ragged_batched(&mut self, sequences: &[(&[u32], usize)]) -> Result<Vec<u32>> {
         if let Self::Llama3Cuda(engine) = self {
             engine.backend.dispatch_prefill_ragged_batch(sequences)
         } else {

@@ -1,4 +1,6 @@
-use oxide_backend_cuda::driver::{cudaError_t, CudaDeviceBuffer, CUDA_SUCCESS, CUDA_MEMCPY_DEFAULT, CUDA_MEMCPY_HOST_TO_DEVICE};
+use oxide_backend_cuda::driver::{
+    CUDA_MEMCPY_DEFAULT, CUDA_MEMCPY_HOST_TO_DEVICE, CUDA_SUCCESS, CudaDeviceBuffer, cudaError_t,
+};
 use std::ffi::c_void;
 use std::ptr;
 
@@ -6,10 +8,11 @@ use std::ptr;
 fn test_managed_memory_behavior() {
     let size = 32 * 1024 * 1024; // 32MB
     let mut d_ptr: *mut c_void = ptr::null_mut();
-    
+
     unsafe extern "C" {
         fn cudaMallocManaged(dev_ptr: *mut *mut c_void, size: usize, flags: u32) -> cudaError_t;
-        fn cudaMemcpy(dst: *mut c_void, src: *const c_void, count: usize, kind: u32) -> cudaError_t;
+        fn cudaMemcpy(dst: *mut c_void, src: *const c_void, count: usize, kind: u32)
+        -> cudaError_t;
         fn cudaFree(ptr: *mut c_void) -> cudaError_t;
         fn cudaDeviceSynchronize() -> cudaError_t;
     }
@@ -20,9 +23,10 @@ fn test_managed_memory_behavior() {
     assert!(!d_ptr.is_null());
 
     let host_data = vec![0x42u8; size];
-    
+
     // Test 1: cudaMemcpy with CUDA_MEMCPY_DEFAULT
-    let copy_status = unsafe { cudaMemcpy(d_ptr, host_data.as_ptr().cast(), size, CUDA_MEMCPY_DEFAULT) };
+    let copy_status =
+        unsafe { cudaMemcpy(d_ptr, host_data.as_ptr().cast(), size, CUDA_MEMCPY_DEFAULT) };
     println!("cudaMemcpy DEFAULT status: {copy_status}");
 
     // Test 2: direct CPU write
@@ -40,14 +44,23 @@ fn test_managed_memory_behavior() {
     unsafe extern "C" {
         fn cudaStreamCreate(stream: *mut *mut c_void) -> cudaError_t;
         fn cudaStreamDestroy(stream: *mut c_void) -> cudaError_t;
-        fn cudaMemcpyAsync(dst: *mut c_void, src: *const c_void, count: usize, kind: u32, stream: *mut c_void) -> cudaError_t;
+        fn cudaMemcpyAsync(
+            dst: *mut c_void,
+            src: *const c_void,
+            count: usize,
+            kind: u32,
+            stream: *mut c_void,
+        ) -> cudaError_t;
     }
     let st_status = unsafe { cudaStreamCreate(&raw mut stream) };
     println!("cudaStreamCreate status: {st_status}");
 
     let mut managed_buf: *mut c_void = ptr::null_mut();
     let m_status = unsafe { cudaMallocManaged(&raw mut managed_buf, size, 1) };
-    println!("cudaMallocManaged status: {m_status}, ptr: {:?}", managed_buf);
+    println!(
+        "cudaMallocManaged status: {m_status}, ptr: {:?}",
+        managed_buf
+    );
 
     // Test 6: mmap source to managed memory destination via cudaMemcpyAsync
     let temp_path = "/tmp/test_cuda_mmap.bin";

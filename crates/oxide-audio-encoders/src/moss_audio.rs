@@ -45,8 +45,7 @@ impl MossAudioEncoder {
         out_latents.reserve(num_tokens * self.hidden_dim);
 
         for t in 0..num_tokens {
-            let chunk =
-                &pcm_samples[t * self.downsample_factor..(t + 1) * self.downsample_factor];
+            let chunk = &pcm_samples[t * self.downsample_factor..(t + 1) * self.downsample_factor];
             let mut energy = 0.0f32;
             for &s in chunk {
                 energy += s * s;

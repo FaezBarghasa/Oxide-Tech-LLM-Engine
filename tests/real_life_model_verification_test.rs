@@ -17,8 +17,8 @@ use oxide_core::worker::StepCommand;
 use oxide_eda::{EdaEngine, EdaSynthesisRequest};
 use oxide_engine::SpecializedPipeline;
 use oxide_lora::{
-    QloraTrainingConfig, SleepConfig, SleepMemoryConsolidator, SleepState,
-    UnslothAdapter, UnslothQloraTrainer,
+    QloraTrainingConfig, SleepConfig, SleepMemoryConsolidator, SleepState, UnslothAdapter,
+    UnslothQloraTrainer,
 };
 use oxide_models::{GgufFile, GgufTokenizer};
 use oxide_quant::{BlockQ4_K, BlockQ8_0};
@@ -55,8 +55,8 @@ fn test_real_safetensors_comfyui_and_models_deep_inspection() {
 
         let file = File::open(path).expect("Failed to open physical SafeTensors file");
         let mmap = unsafe { Mmap::map(&file).expect("Failed to memory-map SafeTensors file") };
-        let tensors = SafeTensors::deserialize(&mmap)
-            .expect("SafeTensors parsing succeeded without error");
+        let tensors =
+            SafeTensors::deserialize(&mmap).expect("SafeTensors parsing succeeded without error");
 
         let names: Vec<&str> = tensors.names();
         println!(
@@ -90,8 +90,14 @@ fn test_real_safetensors_comfyui_and_models_deep_inspection() {
 #[test]
 fn test_real_gguf_multi_architecture_forward_cpu_and_cuda() {
     let test_models = [
-        ("/home/jrad/models/qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5-0.5B"),
-        ("/home/jrad/models/Zero-To-CAD-Qwen3-VL-2B.Q8_0.gguf", "Zero-To-CAD-2B"),
+        (
+            "/home/jrad/models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+            "Qwen2.5-0.5B",
+        ),
+        (
+            "/home/jrad/models/Zero-To-CAD-Qwen3-VL-2B.Q8_0.gguf",
+            "Zero-To-CAD-2B",
+        ),
         ("/home/jrad/models/LFM3-1.7B-Q4_K_M.gguf", "LFM3-1.7B"),
     ];
 
@@ -128,19 +134,14 @@ fn test_real_gguf_multi_architecture_forward_cpu_and_cuda() {
                 }
             }
 
-            let mut pipe = match SpecializedPipeline::from_model_or_path(
-                model_path,
-                backend,
-                None,
-                1,
-                None,
-            ) {
-                Ok(p) => p,
-                Err(e) => {
-                    println!("  [Notice] Skipping backend '{backend}' for {model_name}: {e:?}");
-                    continue;
-                }
-            };
+            let mut pipe =
+                match SpecializedPipeline::from_model_or_path(model_path, backend, None, 1, None) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        println!("  [Notice] Skipping backend '{backend}' for {model_name}: {e:?}");
+                        continue;
+                    }
+                };
 
             pipe.configure_sampling(0.0, 1.0, 1, 0.0, 1.0, 0, 42, false);
 
@@ -154,7 +155,10 @@ fn test_real_gguf_multi_architecture_forward_cpu_and_cuda() {
                 generated.push(current_tok);
             }
 
-            println!("  Backend '{backend}' generated tokens for {model_name}: {:?}", generated);
+            println!(
+                "  Backend '{backend}' generated tokens for {model_name}: {:?}",
+                generated
+            );
             assert_eq!(generated.len(), 4);
             assert!(generated.iter().all(|&t| t > 0));
         }
@@ -265,7 +269,8 @@ fn test_real_3d_all_engines_generation_and_glb_spec() {
         let version = u32::from_le_bytes([glb_bytes[4], glb_bytes[5], glb_bytes[6], glb_bytes[7]]);
         assert_eq!(version, 2, "glTF version must be 2");
 
-        let total_len = u32::from_le_bytes([glb_bytes[8], glb_bytes[9], glb_bytes[10], glb_bytes[11]]);
+        let total_len =
+            u32::from_le_bytes([glb_bytes[8], glb_bytes[9], glb_bytes[10], glb_bytes[11]]);
         assert_eq!(
             total_len as usize,
             glb_bytes.len(),
@@ -286,12 +291,15 @@ fn test_real_eda_hardware_synthesis_and_drc() {
     // 1. STM32 4-layer sensor board
     let req1 = EdaSynthesisRequest {
         project_name: "Oxide_STM32_Sensor_Node".to_string(),
-        specification_prompt: "STM32F401 with buck converter, decoupling, and I2C pullups".to_string(),
+        specification_prompt: "STM32F401 with buck converter, decoupling, and I2C pullups"
+            .to_string(),
         board_width_mm: 50.0,
         board_height_mm: 35.0,
         layer_count: 4,
     };
-    let art1 = engine.synthesize_project(&req1).expect("Synthesize STM32 project");
+    let art1 = engine
+        .synthesize_project(&req1)
+        .expect("Synthesize STM32 project");
     assert!(art1.schematic_kicad.contains("(kicad_sch"));
     assert!(art1.pcb_kicad.contains("(kicad_pcb"));
     assert!(art1.report.is_valid);
@@ -300,12 +308,15 @@ fn test_real_eda_hardware_synthesis_and_drc() {
     // 2. High-current buck converter 2-layer board
     let req2 = EdaSynthesisRequest {
         project_name: "Oxide_Power_Regulator".to_string(),
-        specification_prompt: "Synchronous buck regulator 24V to 3.3V 5A with thermal relief".to_string(),
+        specification_prompt: "Synchronous buck regulator 24V to 3.3V 5A with thermal relief"
+            .to_string(),
         board_width_mm: 40.0,
         board_height_mm: 30.0,
         layer_count: 2,
     };
-    let art2 = engine.synthesize_project(&req2).expect("Synthesize Power project");
+    let art2 = engine
+        .synthesize_project(&req2)
+        .expect("Synthesize Power project");
     assert!(art2.schematic_kicad.contains("(kicad_sch"));
     assert!(art2.pcb_kicad.contains("(kicad_pcb"));
     assert!(art2.report.is_valid);
@@ -339,7 +350,11 @@ fn test_real_unsloth_qlora_training_and_export() {
 
     let mut trainer = UnslothQloraTrainer::new(cfg);
     trainer.add_layer("model.layers.0.self_attn.q_proj", hidden_size, hidden_size);
-    trainer.add_layer("model.layers.0.mlp.gate_proj", hidden_size, intermediate_size);
+    trainer.add_layer(
+        "model.layers.0.mlp.gate_proj",
+        hidden_size,
+        intermediate_size,
+    );
 
     let input = vec![0.1f32; hidden_size];
     let grad_q = vec![0.05f32; hidden_size];
@@ -396,7 +411,11 @@ fn test_real_unsloth_qlora_training_and_export() {
 
     assert_eq!(reloaded.config.r, 16);
     assert_eq!(reloaded.config.lora_alpha, 32.0);
-    assert!(reloaded.layers.contains_key("model.layers.0.self_attn.q_proj"));
+    assert!(
+        reloaded
+            .layers
+            .contains_key("model.layers.0.self_attn.q_proj")
+    );
     assert!(reloaded.layers.contains_key("model.layers.0.mlp.gate_proj"));
 
     let _ = std::fs::remove_dir_all(&temp_dir);

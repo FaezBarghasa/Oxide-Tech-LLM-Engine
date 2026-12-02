@@ -2140,7 +2140,9 @@ impl CudaBackend {
                         }
                     }
 
-                    if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                    if (layer_idx == 0 || layer_idx == 2)
+                        && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    {
                         if let (Some(d_q), Some(d_k), Some(d_v)) =
                             (&self.d_scratch_q, &self.d_scratch_k, &self.d_scratch_v)
                         {
@@ -2237,7 +2239,9 @@ impl CudaBackend {
                                     1, // is_fp16
                                     s,
                                 );
-                                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                                if (layer_idx == 0 || layer_idx == 2)
+                                    && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                                {
                                     let mut h_attn = [0.0f32; 4];
                                     let _ = d_out.copy_to_host_async(&mut h_attn, s);
                                     let _ = stream.synchronize();
@@ -2284,7 +2288,9 @@ impl CudaBackend {
                         }
                     }
 
-                    if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                    if (layer_idx == 0 || layer_idx == 2)
+                        && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    {
                         let mut h_hid = [0.0f32; 4];
                         let _ = d_hid.copy_to_host_async(&mut h_hid, s);
                         let _ = stream.synchronize();
@@ -2931,7 +2937,9 @@ impl CudaBackend {
                         }
                     }
 
-                    if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                    if (layer_idx == 0 || layer_idx == 2)
+                        && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    {
                         if let (Some(d_q), Some(d_k), Some(d_v)) =
                             (&self.d_scratch_q, &self.d_scratch_k, &self.d_scratch_v)
                         {
@@ -3028,7 +3036,9 @@ impl CudaBackend {
                                     1, // is_fp16
                                     s,
                                 );
-                                if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                                if (layer_idx == 0 || layer_idx == 2)
+                                    && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                                {
                                     let mut h_attn = [0.0f32; 4];
                                     let _ = d_out.copy_to_host_async(&mut h_attn, s);
                                     let _ = stream.synchronize();
@@ -3075,7 +3085,9 @@ impl CudaBackend {
                         }
                     }
 
-                    if (layer_idx == 0 || layer_idx == 2) && std::env::var("OXIDE_DEBUG_LAYER").is_ok() {
+                    if (layer_idx == 0 || layer_idx == 2)
+                        && std::env::var("OXIDE_DEBUG_LAYER").is_ok()
+                    {
                         let mut h_hid = [0.0f32; 4];
                         let _ = d_hid.copy_to_host_async(&mut h_hid, s);
                         let _ = stream.synchronize();
@@ -4018,7 +4030,8 @@ impl CudaBackend {
                         let tail_hid_ptr = d_hid.as_typed_ptr::<f32>().add(tail_tok_idx * h);
                         let norm_dst_ptr = d_norm.as_typed_ptr::<f32>().add(i * h);
                         let q8_1_dst_ptr = if !d_q8_1_ptr.is_null() {
-                            (d_q8_1_ptr as *mut u8).add(i * q8_1_stride_bytes) as *mut std::ffi::c_void
+                            (d_q8_1_ptr as *mut u8).add(i * q8_1_stride_bytes)
+                                as *mut std::ffi::c_void
                         } else {
                             std::ptr::null_mut()
                         };

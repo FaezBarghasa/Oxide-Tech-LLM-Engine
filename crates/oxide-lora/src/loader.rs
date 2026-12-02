@@ -126,14 +126,16 @@ impl UnslothAdapter {
                         if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(a_bytes) {
                             pair.lora_a.copy_from_slice(slice);
                         } else {
-                            for (chunk, out) in a_bytes.chunks_exact(4).zip(pair.lora_a.iter_mut()) {
+                            for (chunk, out) in a_bytes.chunks_exact(4).zip(pair.lora_a.iter_mut())
+                            {
                                 *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                             }
                         }
                         if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(b_bytes) {
                             pair.lora_b.copy_from_slice(slice);
                         } else {
-                            for (chunk, out) in b_bytes.chunks_exact(4).zip(pair.lora_b.iter_mut()) {
+                            for (chunk, out) in b_bytes.chunks_exact(4).zip(pair.lora_b.iter_mut())
+                            {
                                 *out = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                             }
                         }
@@ -173,12 +175,8 @@ impl UnslothAdapter {
                     let rank = view.shape()[0];
                     let in_dim = view.shape()[1];
                     let out_dim = b_view.shape()[0];
-                    let mut pair = UnslothTensorPair::new(
-                        in_dim,
-                        out_dim,
-                        rank,
-                        adapter.config.lora_alpha,
-                    );
+                    let mut pair =
+                        UnslothTensorPair::new(in_dim, out_dim, rank, adapter.config.lora_alpha);
                     let a_bytes = view.data();
                     let b_bytes = b_view.data();
                     if let Ok(slice) = bytemuck::try_cast_slice::<u8, f32>(a_bytes) {

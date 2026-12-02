@@ -36,6 +36,7 @@ pub use custom_model::{
     ArchitectureConfig, CustomModel, CustomModelBuilder, CustomModelScratch, LayerSpec, LayerType,
 };
 pub use multimodal_lab::{MultiModalInput, MultiModalLabEngine, MultiModalOutput};
+pub use oxide_lora::{QloraLinearLayer, QloraTrainingConfig, UnslothQloraTrainer};
 pub use quant_compression::{
     LabCompressor, LabQuantMethod, LabQuantizer, PrunedMatrix, QuantizedWeightMatrix,
     SvdDecomposedMatrix,
@@ -47,4 +48,3 @@ pub use realtime_debug::{
 pub use training::{
     AdamWOptimizer, LoraFineTuner, LossComputer, LossType, LrScheduler, TrainingConfig,
 };
-pub use oxide_lora::{QloraLinearLayer, QloraTrainingConfig, UnslothQloraTrainer};

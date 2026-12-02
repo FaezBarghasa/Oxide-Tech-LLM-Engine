@@ -473,7 +473,8 @@ mod tests {
             ("▁i", "s"),
         ];
         for (rank, (l, r)) in merge_pairs.iter().enumerate() {
-            tok.merges.insert(((*l).to_string(), (*r).to_string()), rank);
+            tok.merges
+                .insert(((*l).to_string(), (*r).to_string()), rank);
         }
 
         let ids = tok.encode("What is");

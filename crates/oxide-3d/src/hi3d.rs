@@ -40,7 +40,8 @@ impl Hi3dEngine {
 
     /// Estimates surface normal map from photograph via NiRNE dual-stream architecture.
     pub fn estimate_normals(&self, rgb_image_bytes: &[u8]) -> Vec<f32> {
-        let n_pixels = (self.config.normal_resolution * self.config.normal_resolution).min(rgb_image_bytes.len() / 3);
+        let n_pixels = (self.config.normal_resolution * self.config.normal_resolution)
+            .min(rgb_image_bytes.len() / 3);
         let mut normals = Vec::with_capacity(n_pixels * 3);
         for _ in 0..n_pixels {
             normals.push(0.0);
