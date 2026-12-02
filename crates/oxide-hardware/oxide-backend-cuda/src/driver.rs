@@ -1040,8 +1040,17 @@ impl CudaDeviceBuffer {
             });
         }
         let mut d_ptr: *mut c_void = ptr::null_mut();
-        // First attempt standard device allocation via cudaMalloc
-        let status = unsafe { cudaMalloc(&raw mut d_ptr, size_bytes) };
+        // Reserve 256 MB of physical VRAM for KV cache, CUDA context, and UVM page tables.
+        let reserve_bytes = 256 * 1024 * 1024;
+        let has_headroom = Self::get_device_memory_info()
+            .is_none_or(|(free, _)| free >= size_bytes + reserve_bytes);
+
+        let status = if has_headroom {
+            // First attempt standard device allocation via cudaMalloc
+            unsafe { cudaMalloc(&raw mut d_ptr, size_bytes) }
+        } else {
+            2 // cudaErrorMemoryAllocation
+        };
         if status == CUDA_SUCCESS {
             return Ok(Self {
                 ptr: d_ptr,
@@ -1051,7 +1060,9 @@ impl CudaDeviceBuffer {
         }
 
         // Clear the pending cudaErrorMemoryAllocation from cudaMalloc failure
-        let _ = unsafe { cudaGetLastError() };
+        if has_headroom {
+            let _ = unsafe { cudaGetLastError() };
+        }
 
         // If physical VRAM is exhausted, fallback to Unified Managed Memory (cudaMallocManaged)
         let managed_status = unsafe { cudaMallocManaged(&raw mut d_ptr, size_bytes, 1) };
@@ -1111,9 +1122,9 @@ impl CudaDeviceBuffer {
             return Err("Host slice exceeds device buffer capacity".to_string());
         }
         if self.is_managed {
-            // For unified managed memory, directly copy without custom stream cudaMemcpyAsync
-            // to avoid cudaErrorIllegalAddress (code 700) on Linux non-default streams.
+            // Synchronize stream before host CPU write to avoid host/GPU data race on reused managed buffers.
             unsafe {
+                cudaStreamSynchronize(stream);
                 std::ptr::copy_nonoverlapping(src.as_ptr().cast::<u8>(), self.ptr.cast::<u8>(), bytes);
             }
             return Ok(());

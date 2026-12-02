@@ -250,17 +250,14 @@ impl GgufTokenizer {
             let max_len = (bytes.len() - i).min(64);
             let mut matched = false;
 
-            // 1. Try exact longest matching substring from current position
+            // 1. Try exact longest matching substring from current position.
+            // For SentencePiece/Gemma (!is_gpt2), check \u{2581}-normalized/prefixed tokens BEFORE raw
+            // substring so leading-space words ("What", " is") map to "▁What"/"▁is" instead of
+            // splitting into standalone "▁" (245237) + "is".
             for len in (1..=max_len).rev() {
                 if let Ok(sub) = std::str::from_utf8(&bytes[i..i + len]) {
-                    if let Some(&id) = self.token_to_id.get(sub) {
-                        tokens.push(id);
-                        i += len;
-                        matched = true;
-                        break;
-                    }
                     if !is_gpt2 {
-                        // 2. SentencePiece with spaces replaced by \u{2581} (e.g. " is" -> " is")
+                        // SentencePiece with spaces replaced by \u{2581} (e.g. " is" -> "▁is")
                         let sp_sub = sub.replace(' ', "\u{2581}");
                         if let Some(&id) = self.token_to_id.get(&sp_sub) {
                             tokens.push(id);
@@ -268,7 +265,7 @@ impl GgufTokenizer {
                             matched = true;
                             break;
                         }
-                        // 3. SentencePiece leading underscore prefix (e.g. first word "What" -> " What")
+                        // SentencePiece leading underscore prefix (e.g. first word "What" -> "▁What")
                         if !sub.starts_with(' ') {
                             let sp_prefixed = format!("\u{2581}{sp_sub}");
                             if let Some(&id) = self.token_to_id.get(&sp_prefixed) {
@@ -279,7 +276,7 @@ impl GgufTokenizer {
                             }
                         }
                     } else {
-                        // 4. GPT-2 / Qwen byte BPE mapping
+                        // GPT-2 / Qwen byte BPE mapping
                         let gpt2_sub = sub
                             .replace(' ', "\u{0120}")
                             .replace('\n', "\u{010A}")
@@ -291,6 +288,12 @@ impl GgufTokenizer {
                             matched = true;
                             break;
                         }
+                    }
+                    if let Some(&id) = self.token_to_id.get(sub) {
+                        tokens.push(id);
+                        i += len;
+                        matched = true;
+                        break;
                     }
                 }
             }

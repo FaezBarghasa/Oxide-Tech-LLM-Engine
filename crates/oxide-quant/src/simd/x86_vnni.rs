@@ -226,8 +226,8 @@ pub unsafe fn dot_q4_k_q8_k_4rows_avx512vnni(
     }
 }
 
-/// 512-bit ZMM AVX-512 VNNI 4-row dot product kernel.
-/// Utilizes AVX-512 VNNI to process activations across 4 rows in parallel.
+/// 4-row AVX-512 VNNI dot product kernel (256-bit YMM path).
+/// Note: delegates to `dot_q4_k_q8_k_4rows_avx512vnni` until a dedicated 512-bit ZMM kernel is verified.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512vnni", enable = "avx512bw", enable = "avx512f")]
 pub unsafe fn dot_q4_k_q8_k_4rows_avx512vnni512(

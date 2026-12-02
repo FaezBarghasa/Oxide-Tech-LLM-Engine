@@ -1353,7 +1353,8 @@ impl CudaBackend {
             lm_head_bytes.len()
         );
 
-        let max_batch = self.kv_capacity.max(16384);
+        const MAX_PREFILL_CHUNK: usize = 1024;
+        let max_batch = MAX_PREFILL_CHUNK;
         let max_logits_batch = self.slot_positions.len().max(64);
         let mut d_hidden =
             CudaDeviceBuffer::allocate(max_batch * hidden_dim * std::mem::size_of::<f32>())
@@ -1550,6 +1551,12 @@ impl CudaBackend {
         layer_output_scale: Option<f32>,
         quant_types: [u32; 7],
     ) -> Result<()> {
+        if q_m == 0 || wq.is_empty() || wo.is_empty() {
+            return Err(EngineError::BackendError(format!(
+                "CUDA backend does not yet support non-attention hybrid layers (ShortConv/GDN) at layer {}; use --backend cpu",
+                self.layers.len()
+            )));
+        }
         let stream = self
             .stream
             .as_ref()
